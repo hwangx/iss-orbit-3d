@@ -13,7 +13,13 @@ ISS가 지구를 도는 모습을 시간대별로 살펴보는 **의존성 없�
 - `iss_orbit_3d.html` — v1. 순수 Canvas 2D, 의존성 0 — **오프라인에서도 동작** (스타일화된 지구)
 - `index.html` — v2 사본 (로컬 http 서버 루트 서빙용)
 
-## 모바일에서 보는 법
+## 공개 URL (어디서든 접속)
+
+- **https://hwangx.github.io/iss-orbit-3d/** — GitHub Pages 호스팅 (저장소: https://github.com/hwangx/iss-orbit-3d, 2026-06-11 게시)
+- 아이폰 사파리에서 열고 공유 → "홈 화면에 추가"하면 앱처럼 사용 가능
+- 내용 갱신: 이 폴더에서 `index.html` 수정 후 `git add → commit → push`
+
+## 모바일에서 보는 법 (로컬 대안)
 
 1. AirDrop / 카카오톡 "나에게 보내기"로 `iss_orbit_3d.html` 전송 후 브라우저로 열기
 2. 또는 같은 Wi-Fi에서: `python3 -m http.server 8742 --directory <이 폴더>` 실행 후 폰에서 `http://<맥IP>:8742` 접속
