@@ -1,61 +1,9 @@
-# ISS 3D 궤도 시뮬레이터 (2026-06-11)
+# ISS 3D orbit simulator
 
-## 목적 · 결론 (30초 요약)
+지구 자전·공전(계절)·밤낮·지상 경로를 반영한 ISS 궤도 3D 시각화.
 
-ISS가 지구를 도는 모습을 시간대별로 살펴보는 **의존성 없는 단일 HTML 3D 시각화**.
-지구 자전(GMST) · 공전(태양 적위·계절 인셋) · 밤낮 터미네이터 · 지상 경로(ground track) · J2 승교점 세차까지 반영.
-순수 Canvas 2D로 직접 3D 투영을 구현해 외부 라이브러리/네트워크 없이 모바일 브라우저에서도 동작한다.
-데스크톱(1280px)·모바일(375px) 프리뷰와 밤낮 경계 물리 검증까지 완료된 상태.
+**Live: https://hwangx.github.io/iss-orbit-3d/**
 
-## 파일
-
-- `iss_orbit_3d_v2.html` — **최신본 (권장)**. Three.js(WebGL) + NASA Blue Marble 실사 텍스처 + 야간 도시 불빛 + 구름. CDN 로드라 **인터넷 연결 필요**. 지상 경로: 지나온 1궤도(93분) + 예정 3궤도(279분)
-- `iss_orbit_3d.html` — v1. 순수 Canvas 2D, 의존성 0 — **오프라인에서도 동작** (스타일화된 지구)
-- `index.html` — v2 사본 (로컬 http 서버 루트 서빙용)
-
-## 공개 URL (어디서든 접속)
-
-- **https://hwangx.github.io/iss-orbit-3d/** — GitHub Pages 호스팅 (저장소: https://github.com/hwangx/iss-orbit-3d, 2026-06-11 게시)
-- 아이폰 사파리에서 열고 공유 → "홈 화면에 추가"하면 앱처럼 사용 가능
-- 내용 갱신: 이 폴더에서 `index.html` 수정 후 `git add → commit → push`
-
-## 모바일에서 보는 법 (로컬 대안)
-
-1. AirDrop / 카카오톡 "나에게 보내기"로 `iss_orbit_3d.html` 전송 후 브라우저로 열기
-2. 또는 같은 Wi-Fi에서: `python3 -m http.server 8742 --directory <이 폴더>` 실행 후 폰에서 `http://<맥IP>:8742` 접속
-
-## 물리 모델 · 출처
-
-| 항목 | 값/방법 | 출처 |
-|---|---|---|
-| 궤도 요소 | NORAD 25544, epoch 2026-06-10 09:59:32 UTC, i=51.6361°, RAAN=333.6061°, M=187.7399°, n=15.49162374 rev/day | Celestrak TLE (2026-06-11 fetch) |
-| 전파 모델 | 원궤도 2체 + J2 승교점 세차(계산값 ≈ −4.96°/day) | J2=1.08263e-3 |
-| 지구 자전 | GMST = 280.46061837 + 360.98564736629 × d(J2000) | 표준 근사식 |
-| 태양 위치 | 평균황경 + 중심차 근사 (Astronomical Almanac 저정밀식) | 오차 < 0.01° 수준 |
-| ISS 그림자 | 원통 그림자(umbra) 근사 | — |
-
-## 정확도 한계 (중요)
-
-- **실측 추적이 아닌 시뮬레이션.** epoch(2026-06-10)에서 멀어질수록 대기 항력 미반영으로 진행 방향(in-track) 오차 누적 — 수일 내 수십 km, 수주 후 수백 km 이상.
-- 해안선은 손으로 단순화한 근사 폴리곤 (흑해·카스피해는 별도 호수 폴리곤, 발트해 등 일부 내해 생략).
-- 이심률 0.00059 무시(원궤도 가정) — 고도 표시 426 km 고정.
-
-## TLE 갱신 방법 (정확도 복원)
-
-```bash
-curl -s "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE"
-```
-
-받은 TLE 2행에서 HTML 내 `TLE` 상수 5개 갱신: `epochMs`(1행 epoch YYDDD.dddd), `incl`, `raan0`, `argp`, `m0`, `mm`.
-
-## v2 추가 사항 (2026-06-11 오후)
-
-- 지구를 Three.js WebGL로 전환: NASA Blue Marble(주간) + Earth at Night(야간 도시 불빛) + 구름 레이어 + 대기 림 셰이더. 텍스처 출처: `unpkg.com/three-globe/example/img/`, 구름은 `jsdelivr gh/turban/webgl-earth`
-- 텍스처 로드 실패 시 기존 폴리곤 데이터로 만든 절차적(procedural) 텍스처로 자동 폴백 — 화면이 비는 일 없음
-- 지상 경로 연장: 지나온 45분 → 1궤도(93분), 예정 95분 → 3궤도(279분). 1궤도 = 92.95분 (1440 ÷ 15.49162374)
-- 좁은 화면(모바일 세로)에서 지구가 잘리지 않도록 화면 비율 기반 카메라 거리 자동 보정
-
-## 검증 이력
-
-- 2026-06-11: (v1) 데스크톱/모바일 프리뷰 스크린샷 검증, 콘솔 에러 0건. 22:00 KST 한반도 뷰에서 터미네이터 방향·일몰 방위(북서) 물리 일치 확인. 공전 인셋 월 라벨 클리핑 수정(라벨을 원 안쪽 배치, 인셋 90px 미만이면 생략).
-- 2026-06-11: (v2) 텍스처·구름·야간 불빛 로드 확인, 22:00 한반도 밤 뷰에서 도시 불빛 렌더링 확인, 모바일(375px) 지구 잘림 수정 후 재검증, 콘솔 에러 0건.
+- 궤도 요소: Celestrak TLE (NORAD 25544). 실측 추적이 아닌 시뮬레이션 — epoch에서 멀어질수록 오차 누적
+- 텍스처: NASA Blue Marble / Earth at Night (three-globe 예제 이미지, CDN)
+- `index.html` — WebGL 실사 지구 (인터넷 필요) · `iss_orbit_3d.html` — 의존성 없는 오프라인 버전
