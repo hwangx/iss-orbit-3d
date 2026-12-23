@@ -26,7 +26,7 @@ h1 small{font-weight:400;font-size:12px;color:#8aa0c8;margin-left:8px}
 #issStage{position:relative;width:100%;height:clamp(300px,62vh,640px);border-radius:14px;border:1px solid #1d2c4a;overflow:hidden;background:#060a16;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 #issStage canvas{display:block}
 #issGlobe{width:100%;height:100%}
-.hudBox{position:absolute;pointer-events:none;color:#d6e2ff;font-size:12px;line-height:1.5;word-break:keep-all}
+.hudBox{position:absolute;pointer-events:none;color:#d6e2ff;font-size:12px;line-height:1.5;word-break:keep-all;text-shadow:0 0 4px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.85)}
 .lbl3d{position:absolute;pointer-events:none;color:#fff;font-size:11px;text-shadow:0 0 4px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.9);transform:translate(8px,-14px);white-space:nowrap}
 .issRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .issLbl{font-size:13px;color:#8aa0c8;min-width:78px}
@@ -40,8 +40,16 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#4da3ff;flex:n
 #legend{margin-top:12px;font-size:12px;color:#8aa0c8;line-height:1.7}
 #foot{margin-top:14px;font-size:11px;color:#5c6f95;line-height:1.7}
 #foot a{color:inherit}
+.rowBrk{display:none}
+#placeLbls{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.plc{position:absolute;left:0;top:0;white-space:nowrap;font-size:11px;line-height:1.36;color:#fff;opacity:0;transition:opacity .3s;text-shadow:0 0 4px rgba(0,0,0,.95),0 0 2px rgba(0,0,0,.95)}
+.plc.c::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:#fff;margin:0 5px 2px 0;vertical-align:middle;box-shadow:0 0 3px #000}
+.plc.n{font-size:12px;font-weight:600;letter-spacing:.18em;color:rgba(255,255,255,.86)}
+.plc.s{font-size:12px;letter-spacing:.08em;color:#a9d4ff}
+.plc.o{font-size:12px;letter-spacing:.3em;color:#a9d4ff}
+#miniMap{display:none;position:absolute;top:34px;right:12px;width:168px;height:84px;border-radius:6px;border:1px solid rgba(255,255,255,.3);pointer-events:none}
 #netWarn{display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;font-size:13px;color:#c9d6f2;padding:20px}
-@media(max-width:480px){.hudBox{font-size:11px}#issYearWrap{width:88px !important}#hudSeason .sdot{display:block;height:0;overflow:hidden}.issRow{gap:6px}.issLbl{min-width:auto;font-size:12px}button{padding:6px 9px;font-size:12px;min-height:38px}#btnPlay{min-width:64px !important}.val{min-width:40px;font-size:12px}label{font-size:12px;min-height:38px}}
+@media(max-width:480px){.hudBox{font-size:11px}#issYearWrap{width:88px !important}#hudSeason .sdot{display:block;height:0;overflow:hidden}.issRow{gap:6px}.issLbl{min-width:auto;font-size:12px}button{padding:6px 9px;font-size:12px;min-height:38px}#btnPlay{min-width:64px !important}.val{min-width:40px;font-size:12px}label{font-size:12px;min-height:38px}.rowBrk{display:block;flex-basis:100%;height:0}.plc{font-size:10px}.plc.n,.plc.s,.plc.o{font-size:11px}#miniMap{width:118px;height:59px;top:30px}}
 </style>
 </head>
 <body>
@@ -50,6 +58,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#4da3ff;flex:n
 <div id="issStage">
 <canvas id="issGlobe"></canvas>
 <div id="netWarn">3D 라이브러리를 불러오지 못했습니다.<br>인터넷 연결 후 새로고침해 주세요.<br>(오프라인용은 v1 파일 사용)</div>
+<div id="placeLbls"></div>
 <div class="lbl3d" id="lblIss">ISS</div>
 <div class="lbl3d" id="lblSeoul" style="color:#ffd166">서울</div>
 <div class="lbl3d" id="lblSun" style="color:#ffd166">태양</div>
@@ -60,6 +69,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#4da3ff;flex:n
 <div class="hudBox" style="top:10px;right:12px;text-align:right">
 <div id="hudSpd" style="font-weight:600"></div>
 </div>
+<canvas id="miniMap" aria-label="ISS 위치를 표시한 세계지도"></canvas>
 <div class="hudBox" id="hudIss" style="bottom:10px;left:12px"></div>
 <div class="hudBox" id="issYearWrap" style="bottom:10px;right:12px;width:108px;text-align:center;background:rgba(8,14,30,0.66);border-radius:10px;padding:6px">
 <canvas id="issYear" style="width:100%;aspect-ratio:1/1;height:auto"></canvas>
@@ -71,8 +81,11 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#4da3ff;flex:n
 <button id="btnPlay" aria-label="재생 또는 일시정지" style="min-width:88px">일시정지</button>
 <button id="btnNow">지금</button>
 <button id="btnKr">한반도</button>
+<span class="rowBrk"></span>
 <label><input type="checkbox" id="chkFollow" checked>ISS 따라가기</label>
 <label><input type="checkbox" id="chkGround">지면 고정</label>
+<label><input type="checkbox" id="chkIssView">ISS 시점</label>
+<label id="lblTiles" style="display:none"><input type="checkbox" id="chkTiles">세밀한 땅</label>
 </div>
 <div class="issRow">
 <span class="issLbl">배속</span>
@@ -93,7 +106,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#4da3ff;flex:n
 <span class="val" id="dateLbl" style="min-width:64px"></span>
 </div>
 <div id="legend">드래그 회전 · 휠/핀치 줌 · 1궤도 = <span id="lgPeriod">92.9</span>분 ·<span style="color:#2a9fc4">━ ISS 궤도</span> · <span style="color:#c9871d">━ 지나온 지상경로 1궤도(93분)</span> · ┄ 예정 지상경로 3궤도(279분)</div>
-<div id="foot">위치 계산: SGP4(위성 궤도 표준 계산법). 궤도 자료: CelesTrak (NORAD 25544) · <span id="elsInfo"></span>. 지구 그림: NASA Blue Marble / Earth at Night (three-globe 예제 이미지). 구름 그림: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 옅은 부분을 투명하게 바꿔 사용). 궤도 자료의 기준 시각에서 멀어질수록 위치 오차가 커집니다.</div>
+<div id="foot">위치 계산: SGP4(위성 궤도 표준 계산법). 궤도 자료: CelesTrak (NORAD 25544) · <span id="elsInfo"></span>. 지구 그림: NASA Blue Marble / Earth at Night (three-globe 예제 이미지). 구름 그림: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 옅은 부분을 투명하게 바꿔 사용). 지명과 좌표: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>. ISS 시점의 세밀한 땅 그림: NASA GIBS — We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). 궤도 자료의 기준 시각에서 멀어질수록 위치 오차가 커집니다.</div>
 </div>
 <script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
 <script src="https://unpkg.com/satellite.js@6.0.2/dist/satellite.min.js" integrity="sha384-J3D70NIZSVUuhQbp4W22OKF/xNWQjCEXmLxpnBp4CNDaQ+TbS1mmDZ2W3wlgqpKj" crossorigin="anonymous"></script>
@@ -187,6 +200,9 @@ for(const p of LAKES)draw(p,night?"#04070f":"#1b4a7e");
 const t=new THREE.CanvasTexture(c);return t}
 const WD=["일","월","화","수","목","금","토"];
 let simT=Date.now(),playing=true,speed=1,follow=true,ground=false,yawOff=0;
+// ISS 시점: 카메라를 ISS 자리에 두고 진행 방향을 비스듬히 내려다본다. 드래그로 둘러보고 휠/핀치로 화각을 바꾼다.
+const ISS_FOV0=62,ISS_PITCH0=-27*DEG,CLOUD_R=1.012,CLOUD_R_ISS=1.004;
+let issView=false,lookYaw=0,lookPitch=ISS_PITCH0,issFov=ISS_FOV0,issVf=ISS_FOV0;
 let yaw=(gmstDeg(simT)+127)*DEG,pitch=24*DEG,zoom=1;
 function followPitch(ip){return Math.max(-1,Math.min(1,Math.asin(ip[2]/Math.hypot(ip[0],ip[1],ip[2]))*0.7))}
 pitch=followPitch(issECI(simT));
@@ -195,6 +211,7 @@ const stage=$("issStage"),cv=$("issGlobe"),yc=$("issYear"),yctx=yc.getContext("2
 let W=0,H=0,dpr=1;
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
 renderer.setClearColor(0x060a16,1);
+const maxAniso=renderer.capabilities.getMaxAnisotropy();
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(40,1,0.1,100);
 const sunDir3=new THREE.Vector3(1,0,0);
@@ -202,25 +219,32 @@ const globeMat=new THREE.ShaderMaterial({
 uniforms:{dayTex:{value:procTex(false)},nightTex:{value:procTex(true)},sunDir:{value:sunDir3}},
 vertexShader:"varying vec2 vUv;varying vec3 vN;varying vec3 vW;void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);vec4 wp=modelMatrix*vec4(position,1.0);vW=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}",
 fragmentShader:"uniform sampler2D dayTex;uniform sampler2D nightTex;uniform vec3 sunDir;varying vec2 vUv;varying vec3 vN;varying vec3 vW;void main(){vec3 n=normalize(vN);float c=dot(n,normalize(sunDir));float m=smoothstep(-0.12,0.22,c);vec3 day=texture2D(dayTex,vUv).rgb*(0.3+0.95*clamp(c,0.0,1.0));vec3 nt=texture2D(nightTex,vUv).rgb;vec3 night=nt*1.2+vec3(0.012,0.02,0.05);vec3 col=mix(night,day,m);vec3 vd=normalize(cameraPosition-vW);float rim=pow(1.0-clamp(dot(vd,n),0.0,1.0),3.0);col+=vec3(0.25,0.45,0.9)*rim*(0.25+0.55*m);gl_FragColor=vec4(col,1.0);}"});
-const earth=new THREE.Mesh(new THREE.SphereGeometry(1,72,48),globeMat);
+const earth=new THREE.Mesh(new THREE.SphereGeometry(1,144,72),globeMat);
 scene.add(earth);
 const atmo=new THREE.Mesh(new THREE.SphereGeometry(1.05,48,32),new THREE.ShaderMaterial({
 vertexShader:"varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
 fragmentShader:"varying vec3 vN;void main(){float i=pow(0.62-dot(vN,vec3(0.0,0.0,1.0)),4.0);gl_FragColor=vec4(0.3,0.55,1.0,1.0)*i*1.4;}",
 side:THREE.BackSide,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));
 scene.add(atmo);
+// ISS 시점에서만 쓰는 얇은 대기 띠(지평선 위 푸른 빛). 바깥으로 갈수록 옅어지고 밤 쪽은 어둡다.
+const limb=new THREE.Mesh(new THREE.SphereGeometry(1.018,128,64),new THREE.ShaderMaterial({
+uniforms:{sunDir:{value:sunDir3}},
+vertexShader:"varying vec3 vW;void main(){vec4 wp=modelMatrix*vec4(position,1.0);vW=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}",
+fragmentShader:"uniform vec3 sunDir;varying vec3 vW;void main(){vec3 n=normalize(vW);vec3 v=normalize(cameraPosition-vW);float f=clamp(-dot(n,v)/0.187,0.0,1.0);float s=smoothstep(-0.3,0.12,dot(n,normalize(sunDir)));gl_FragColor=vec4(vec3(0.32,0.58,1.0)*f*f*f*(0.08+0.92*s)*1.25,1.0);}",
+side:THREE.BackSide,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));
+limb.visible=false;scene.add(limb);
 const dirLight=new THREE.DirectionalLight(0xffffff,1.3);scene.add(dirLight);
 scene.add(new THREE.AmbientLight(0x334455,0.5));
 let clouds=null;
 const ldr=new THREE.TextureLoader();ldr.setCrossOrigin("anonymous");
 // 지구 그림은 저장소의 것을 먼저 쓰고, 못 읽으면(파일을 바로 열었을 때 등) 외부 서버 것을 쓴다. 둘 다 안 되면 그려 둔 대체 그림이 남는다.
 function loadTex(local,remote,cb){ldr.load(local,cb,undefined,function(){ldr.load(remote,cb,undefined,function(){})})}
-loadTex("textures/earth-blue-marble.jpg","https://unpkg.com/three-globe@2.45.7/example/img/earth-blue-marble.jpg",function(t){globeMat.uniforms.dayTex.value=t;dirty=true});
-loadTex("textures/earth-night.jpg","https://unpkg.com/three-globe@2.45.7/example/img/earth-night.jpg",function(t){globeMat.uniforms.nightTex.value=t;dirty=true});
+loadTex("textures/earth-blue-marble.jpg","https://unpkg.com/three-globe@2.45.7/example/img/earth-blue-marble.jpg",function(t){t.anisotropy=maxAniso;globeMat.uniforms.dayTex.value=t;dirty=true});
+loadTex("textures/earth-night.jpg","https://unpkg.com/three-globe@2.45.7/example/img/earth-night.jpg",function(t){t.anisotropy=maxAniso;globeMat.uniforms.nightTex.value=t;dirty=true});
 // 구름 그림(검은 바탕에 흰 구름)을 투명도로 바꿔 입힌다. 옅은 회색은 버리고 진한 구름만 남겨 땅이 뿌옇게 덮이지 않게 한다.
-function cloudTexture(t){try{const im=t.image,c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const a=Math.max(0,Math.min(1,(p[i]-CLOUD_LO)/(CLOUD_HI-CLOUD_LO)));p[i]=p[i+1]=p[i+2]=255;p[i+3]=Math.round(255*a*a*(3-2*a))}x.putImageData(d,0,0);return {map:new THREE.CanvasTexture(c)}}catch(e){return {color:0xffffff,alphaMap:t}}}
+function cloudTexture(t){try{const im=t.image,c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const a=Math.max(0,Math.min(1,(p[i]-CLOUD_LO)/(CLOUD_HI-CLOUD_LO)));p[i]=p[i+1]=p[i+2]=255;p[i+3]=Math.round(255*a*a*(3-2*a))}x.putImageData(d,0,0);const ct=new THREE.CanvasTexture(c);ct.anisotropy=maxAniso;return {map:ct}}catch(e){return {color:0xffffff,alphaMap:t}}}
 const CLOUD_LO=70,CLOUD_HI=220;
-ldr.load("textures/2k_earth_clouds.jpg",function(t){const m=cloudTexture(t);m.transparent=true;m.opacity=0.92;m.depthWrite=false;clouds=new THREE.Mesh(new THREE.SphereGeometry(1.012,64,40),new THREE.MeshLambertMaterial(m));scene.add(clouds);dirty=true},undefined,function(){});
+ldr.load("textures/2k_earth_clouds.jpg",function(t){const m=cloudTexture(t);m.transparent=true;m.opacity=0.92;m.depthWrite=false;clouds=new THREE.Mesh(new THREE.SphereGeometry(CLOUD_R,96,48),new THREE.MeshLambertMaterial(m));scene.add(clouds);dirty=true},undefined,function(){});
 const starGeo=new THREE.BufferGeometry();
 {const sp=new Float32Array(400*3);for(let i=0;i<400;i++){const u=Math.random()*2-1,th=Math.random()*TWO,r2=Math.sqrt(1-u*u);sp[i*3]=r2*Math.cos(th)*40;sp[i*3+1]=u*40;sp[i*3+2]=r2*Math.sin(th)*40}starGeo.setAttribute("position",new THREE.BufferAttribute(sp,3))}
 scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xcfd9ff,size:1.6,sizeAttenuation:false,transparent:true,opacity:0.8})));
@@ -232,7 +256,8 @@ sunSprite.scale.set(1.1,1.1,1);scene.add(sunSprite);
 const ringN=121;
 const ringPos=new Float32Array(ringN*3);
 const ringGeo=new THREE.BufferGeometry();ringGeo.setAttribute("position",new THREE.BufferAttribute(ringPos,3).setUsage(THREE.DynamicDrawUsage));
-scene.add(new THREE.Line(ringGeo,new THREE.LineBasicMaterial({color:0x56d6ff,transparent:true,opacity:0.95})));
+const ringLine=new THREE.Line(ringGeo,new THREE.LineBasicMaterial({color:0x56d6ff,transparent:true,opacity:0.95}));
+scene.add(ringLine);
 const ringFaint=new THREE.Line(ringGeo,new THREE.LineBasicMaterial({color:0x56d6ff,transparent:true,opacity:0.14,depthTest:false}));
 ringFaint.renderOrder=-1;scene.add(ringFaint);
 const pastN=94,futN=280;
@@ -243,7 +268,8 @@ const pastLine=new THREE.Line(pastGeo,new THREE.LineBasicMaterial({color:0xffbe5
 const futLine=new THREE.Line(futGeo,new THREE.LineDashedMaterial({color:0xffffff,transparent:true,opacity:0.6,dashSize:0.04,gapSize:0.03}));
 earth.add(pastLine);earth.add(futLine);
 const nadirGeo=new THREE.BufferGeometry();nadirGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(6),3).setUsage(THREE.DynamicDrawUsage));
-scene.add(new THREE.Line(nadirGeo,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.4})));
+const nadirLine=new THREE.Line(nadirGeo,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.4}));
+scene.add(nadirLine);
 const subDot=new THREE.Mesh(new THREE.CircleGeometry(0.013,24),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8,side:THREE.DoubleSide}));
 scene.add(subDot);
 const seoulLocal=new THREE.Vector3(Math.cos(37.57*DEG)*Math.cos(126.98*DEG),Math.sin(37.57*DEG),-Math.cos(37.57*DEG)*Math.sin(126.98*DEG));
@@ -254,10 +280,10 @@ new ResizeObserver(resize).observe(stage);resize();
 const monthAng=[];for(let m=0;m<12;m++)monthAng.push((sunLonEcl(Date.UTC(2026,m,1))+180)*DEG);
 const ptrs=new Map();let pinchD=0;
 stage.addEventListener("pointerdown",function(e){stage.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===2){const a=[...ptrs.values()];pinchD=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}});
-stage.addEventListener("pointermove",function(e){const p=ptrs.get(e.pointerId);if(!p)return;const nx=e.clientX,ny=e.clientY;if(ptrs.size===1){const k=1/(Math.max(160,Math.min(W,H))*0.42*zoom);if(ground){yawOff-=(nx-p.x)*k}else{yaw-=(nx-p.x)*k}pitch+=(ny-p.y)*k;pitch=Math.max(-1.45,Math.min(1.45,pitch));if(follow){follow=false;$("chkFollow").checked=false}}p.x=nx;p.y=ny;if(ptrs.size===2){const a=[...ptrs.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pinchD>0)zoom=Math.max(0.5,Math.min(2.6,zoom*d/pinchD));pinchD=d}});
+stage.addEventListener("pointermove",function(e){const p=ptrs.get(e.pointerId);if(!p)return;const nx=e.clientX,ny=e.clientY;if(ptrs.size===1){if(issView){const k=issVf*DEG/Math.max(160,H);lookYaw-=(nx-p.x)*k;lookPitch=Math.max(-85*DEG,Math.min(12*DEG,lookPitch+(ny-p.y)*k))}else{const k=1/(Math.max(160,Math.min(W,H))*0.42*zoom);if(ground){yawOff-=(nx-p.x)*k}else{yaw-=(nx-p.x)*k}pitch+=(ny-p.y)*k;pitch=Math.max(-1.45,Math.min(1.45,pitch));if(follow){follow=false;$("chkFollow").checked=false}}}p.x=nx;p.y=ny;if(ptrs.size===2){const a=[...ptrs.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pinchD>0&&d>0){if(issView)issFov=Math.max(35,Math.min(95,issFov*pinchD/d));else zoom=Math.max(0.5,Math.min(2.6,zoom*d/pinchD))}pinchD=d}});
 function endPtr(e){ptrs.delete(e.pointerId);pinchD=0}
 stage.addEventListener("pointerup",endPtr);stage.addEventListener("pointercancel",endPtr);
-stage.addEventListener("wheel",function(e){e.preventDefault();zoom=Math.max(0.5,Math.min(2.6,zoom*Math.exp(-e.deltaY*0.0012)))},{passive:false});
+stage.addEventListener("wheel",function(e){e.preventDefault();if(issView)issFov=Math.max(35,Math.min(95,issFov*Math.exp(e.deltaY*0.0012)));else zoom=Math.max(0.5,Math.min(2.6,zoom*Math.exp(-e.deltaY*0.0012)))},{passive:false});
 function kst(t){const d=new Date(t+32400000);return {y:d.getUTCFullYear(),mo:d.getUTCMonth(),da:d.getUTCDate(),h:d.getUTCHours(),mi:d.getUTCMinutes(),se:d.getUTCSeconds(),dow:d.getUTCDay(),doy:Math.floor((t+32400000-Date.UTC(d.getUTCFullYear(),0,1))/86400000)+1}}
 function p2(n){return (n<10?"0":"")+n}
 const todS=$("todSlider"),dateS=$("dateSlider");
@@ -270,9 +296,12 @@ todS.addEventListener("input",applySliders);
 dateS.addEventListener("input",applySliders);
 $("btnPlay").addEventListener("click",function(){playing=!playing;this.textContent=playing?"일시정지":"재생"});
 $("btnNow").addEventListener("click",function(){simT=Date.now()});
-$("btnKr").addEventListener("click",function(){follow=false;$("chkFollow").checked=false;yaw=(gmstDeg(simT)+126.98)*DEG;yawOff=126.98*DEG;pitch=32*DEG});
-$("chkFollow").addEventListener("change",function(){follow=this.checked;if(follow){ground=false;$("chkGround").checked=false}});
-$("chkGround").addEventListener("change",function(){ground=this.checked;if(ground){follow=false;$("chkFollow").checked=false;yawOff=yaw-gmstDeg(simT)*DEG}else{yaw=yawOff+gmstDeg(simT)*DEG}});
+// ISS 시점을 켜면 다른 두 카메라 방식은 꺼지고, 시선은 정면(진행 방향)으로 돌아간다.
+function setIssView(on){issView=on;$("chkIssView").checked=on;if(on){follow=false;ground=false;$("chkFollow").checked=false;$("chkGround").checked=false;lookYaw=0;lookPitch=ISS_PITCH0;issFov=ISS_FOV0}}
+$("btnKr").addEventListener("click",function(){setIssView(false);follow=false;$("chkFollow").checked=false;yaw=(gmstDeg(simT)+126.98)*DEG;yawOff=126.98*DEG;pitch=32*DEG});
+$("chkFollow").addEventListener("change",function(){follow=this.checked;if(follow){ground=false;$("chkGround").checked=false;setIssView(false)}});
+$("chkGround").addEventListener("change",function(){ground=this.checked;if(ground){follow=false;$("chkFollow").checked=false;setIssView(false);yawOff=yaw-gmstDeg(simT)*DEG}else{yaw=yawOff+gmstDeg(simT)*DEG}});
+$("chkIssView").addEventListener("change",function(){setIssView(this.checked);if(!issView){follow=true;$("chkFollow").checked=true}});
 function setSpeed(s){speed=s;document.querySelectorAll(".spd").forEach(function(b){b.classList.toggle("on",+b.dataset.s===s)})}
 document.querySelectorAll(".spd").forEach(function(b){b.addEventListener("click",function(){setSpeed(+b.dataset.s)})});
 setSpeed(1);
@@ -280,7 +309,138 @@ function fmtLat(v){return Math.abs(v).toFixed(1)+(v>=0?"°N":"°S")}
 function fmtLon(v){let x=((v*RAD+180)%360+360)%360-180;return Math.abs(x).toFixed(1)+(x>=0?"°E":"°W")}
 function occluded(P){const C=camera.position;const d=P.clone().sub(C);const L=d.length();d.divideScalar(L);const b=C.dot(d);const cc=C.lengthSq()-1;const disc=b*b-cc;if(disc<=0)return false;const t=-b-Math.sqrt(disc);return t>0&&t<L-0.002}
 function placeLabel(el,P){const v=P.clone().project(camera);if(v.z>1||occluded(P)){el.style.display="none";return}el.style.display="block";el.style.left=((v.x*0.5+0.5)*W)+"px";el.style.top=((-v.y*0.5+0.5)*H)+"px"}
-const v3a=new THREE.Vector3();
+const v3a=new THREE.Vector3(),v3u=new THREE.Vector3(),v3f=new THREE.Vector3(),v3r=new THREE.Vector3(),v3n=new THREE.Vector3(),v3e=new THREE.Vector3();
+function setCam(fov,near){if(camera.fov!==fov||camera.near!==near){camera.fov=fov;camera.near=near;camera.updateProjectionMatrix()}}
+// ── 지명(ISS 시점에서만 보인다) ──
+// 이름과 좌표는 Natural Earth 자료(퍼블릭 도메인)에서 뽑은 그대로다. 손으로 넣은 좌표는 없다.
+// 형식: 이름|위도|경도|종류+우선순위. 종류는 o 큰 바다 · n 나라 · s 바다 · c 도시, 우선순위는 작을수록 먼저 보인다.
+const PLACE_DATA="북극해|76|-158|o1;남극해|-67|-158|o1;남극해|-67|-107|o1;남극해|-67|-39|o1;북대서양|21|-39|o1;북대서양|43|-39|o1;북대서양|10|-22|o1;북대서양|32|-22|o1;북태평양|32|-141|o1;북태평양|21|165|o1;북태평양|43|-158|o1;북태평양|21|-124|o1;북태평양|10|-141|o1;북태평양|43|165|o1;북태평양|10|-107|o1;북태평양|32|148|o1;북태평양|10|-175|o1;북태평양|10|148|o1;북태평양|32|-175|o1;남태평양|-34|-107|o1;남태평양|-23|-124|o1;남태평양|-34|-158|o1;남태평양|-45|-141|o1;남태평양|-23|-90|o1;남태평양|-12|-107|o1;남태평양|-45|-90|o1;남태평양|-12|-158|o1;남태평양|-23|-175|o1;인도양|-23|80|o1;인도양|-45|46|o1;인도양|-45|97|o1;인도양|-34|63|o1;인도양|-12|63|o1;인도양|-12|97|o1;인도양|-45|131|o1;인도양|-1|80|o1;남대서양|-34|-22|o1;남대서양|-23|-5|o1;남대서양|-45|-5|o1;남대서양|-12|-22|o1;남대서양|-45|-39|o1;남대서양|-34|12|o1;피지|-17.83|177.98|n5;탄자니아|-6.05|34.96|n2;서사하라|23.97|-12.63|n6;캐나다|60.32|-101.91|n1;미국|39.54|-97.48|n1;카자흐스탄|49.05|68.69|n2;우즈베키스탄|41.69|64.01|n2;파푸아뉴기니|-5.7|143.91|n1;인도네시아|-0.95|101.89|n1;아르헨티나|-33.5|-64.17|n1;칠레|-38.15|-72.32|n1;콩고민주공화국|-1.86|23.46|n1;소말리아|3.57|45.19|n5;케냐|0.55|37.91|n1;수단|16.33|29.26|n2;차드|15.14|18.65|n2;아이티|19.26|-72.22|n4;도미니카공화국|19.1|-70.65|n4;러시아|58.25|44.69|n1;바하마|26.4|-77.15|n3;포클랜드 제도|-51.61|-58.74|n4;노르웨이|61.36|9.68|n2;그린란드|74.32|-39.34|n2;프랑스령 남방 및 남극|-49.3|69.12|n5;동티모르|-8.8|125.85|n4;남아프리카공화국|-29.71|23.67|n1;레소토|-29.48|28.25|n5;멕시코|23.92|-102.29|n1;우루과이|-32.96|-55.97|n3;브라질|-12.1|-49.56|n1;볼리비아|-16.67|-64.59|n2;페루|-12.98|-72.9|n1;콜롬비아|3.37|-73.17|n1;파나마|8.72|-80.35|n3;코스타리카|10.07|-84.08|n4;니카라과|12.67|-85.07|n4;온두라스|14.79|-86.89|n4;엘살바도르|13.69|-88.89|n5;과테말라|14.98|-90.5|n2;벨리즈|17.2|-88.71|n5;베네수엘라|7.18|-64.6|n2;가이아나|5.12|-58.94|n3;수리남|4.14|-55.91|n3;프랑스|46.7|2.55|n1;에콰도르|-1.26|-78.19|n2;푸에르토리코|18.23|-66.48|n4;자메이카|18.14|-77.32|n3;쿠바|21.33|-77.98|n2;짐바브웨|-18.91|29.93|n2;보츠와나|-22.1|24.18|n3;나미비아|-20.58|17.11|n2;세네갈|15.14|-14.78|n2;말리|18.69|-2.04|n2;모리타니|19.59|-9.74|n2;베냉|10.32|2.35|n4;니제르|17.45|9.5|n2;나이지리아|9.44|7.5|n1;카메룬|4.59|12.47|n2;토고|8.81|1.06|n5;가나|7.72|-1.04|n2;코트디부아르|7.49|-5.57|n2;기니|10.62|-10.02|n2;기니비사우|12.16|-14.52|n5;라이베리아|6.45|-9.46|n3;시에라리온|8.62|-11.76|n3;부르키나파소|12.67|-1.36|n2;중앙아프리카공화국|6.99|20.91|n3;콩고|0.14|15.9|n3;가봉|-0.44|11.84|n3;적도 기니|2.33|8.99|n3;잠비아|-14.66|26.4|n2;말라위|-13.39|33.61|n5;모잠비크|-13.94|37.84|n2;에스와티니|-26.53|31.47|n3;앙골라|-12.18|17.98|n2;부룬디|-3.33|29.92|n5;이스라엘|30.91|34.85|n3;레바논|34.13|35.99|n4;마다가스카르|-18.63|46.7|n2;팔레스타인|32.05|35.29|n4;감비아|13.64|-15|n5;튀니지|33.69|9.01|n2;알제리|27.4|2.81|n2;요르단|30.81|36.38|n3;아랍에미리트|23.47|54.55|n3;카타르|25.24|51.14|n4;쿠웨이트|29.41|47.31|n5;이라크|33.09|43.26|n2;오만|22.12|57.34|n3;바누아투|-15.37|166.91|n3;캄보디아|12.65|104.5|n2;태국|15.46|101.07|n2;라오스|19.43|102.53|n3;미얀마|21.57|95.8|n2;베트남|21.72|105.39|n1;북한|39.89|126.44|n2;대한민국|36.38|128.13|n1;몽골|46|104.15|n2;인도|22.69|79.36|n1;방글라데시|24.21|89.68|n2;부탄|27.54|90.04|n4;네팔|28.3|83.64|n2;파키스탄|29.33|68.55|n1;아프가니스탄|34.16|66.5|n2;타지키스탄|38.2|72.59|n3;키르기스스탄|41.67|74.53|n3;투르크메니스탄|39.86|58.68|n3;이란|32.17|54.93|n1;시리아|35.01|38.28|n2;아르메니아|40.46|44.8|n5;스웨덴|65.86|19.02|n2;벨라루스|53.82|28.42|n3;우크라이나|49.72|32.14|n2;폴란드|51.99|19.49|n2;오스트리아|47.52|14.13|n3;헝가리|47.09|19.45|n4;몰도바|47.43|28.49|n5;루마니아|45.73|24.97|n2;리투아니아|55.1|24.09|n4;라트비아|57.07|25.46|n4;에스토니아|58.72|25.87|n5;독일|50.96|9.68|n1;불가리아|42.51|25.16|n3;그리스|39.49|21.73|n2;튀르키예|39.35|34.51|n1;알바니아|40.65|20.11|n5;크로아티아|45.81|16.37|n5;스위스|46.72|7.46|n3;룩셈부르크|49.73|6.08|n5;벨기에|50.79|4.8|n1;네덜란드|52.42|5.61|n4;포르투갈|39.61|-8.27|n1;스페인|40.09|-3.46|n1;아일랜드|53.08|-7.8|n2;누벨칼레도니|-21.06|165.08|n2;솔로몬 제도|-8.03|159.17|n2;뉴질랜드|-39.76|172.79|n1;오스트레일리아|-24.13|134.05|n1;스리랑카|7.58|80.7|n2;중국|32.5|106.34|n1;타이완|23.65|120.87|n2;이탈리아|44.73|11.08|n1;덴마크|55.97|9.02|n3;영국|54.4|-2.12|n1;아이슬란드|64.78|-18.67|n2;아제르바이잔|40.4|47.21|n4;조지아|41.87|43.74|n4;필리핀|11.2|122.47|n1;말레이시아|2.53|113.84|n2;브루나이|4.45|114.55|n5;슬로베니아|46.06|14.92|n5;핀란드|63.25|27.28|n2;슬로바키아|48.73|19.05|n5;체코|49.88|15.38|n4;에리트레아|15.79|38.29|n3;일본|36.14|138.44|n1;파라과이|-21.67|-60.15|n3;예멘|15.33|45.87|n2;사우디아라비아|23.81|44.7|n1;남극|-79.84|35.89|n2;북키프로스|35.22|33.69|n5;키프로스|34.91|33.08|n4;모로코|31.65|-7.19|n2;이집트|26.19|29.45|n1;리비아|26.64|18.01|n2;에티오피아|8.03|39.09|n1;지부티|11.98|42.5|n4;소말릴란드|9.44|46.73|n4;우간다|1.97|32.95|n2;르완다|-1.9|30.1|n2;보스니아 헤르체고비나|44.09|18.07|n4;북마케도니아|41.56|21.56|n5;세르비아|44.19|20.79|n4;몬테네그로|42.8|19.14|n5;코소보|42.59|20.86|n5;트리니다드 토바고|11|-60.92|n4;남수단|7.23|30.39|n2;흑해|43.43|31.13|s2;필리핀해|18.21|133.04|s2;태즈먼해|-39.91|159.63|s2;벵골만|12.71|86.51|s2;남중국해|14.12|114.75|s2;아라비아해|13|63.16|s2;보퍼트해|72.06|-134.67|s2;카리브해|13.85|-78.54|s2;멕시코만|25.14|-92.54|s2;래브라도해|56.78|-52.66|s2;허드슨만|58.98|-84.61|s2;카스피해|38.86|51.26|s2;배핀만|72.68|-64.19|s2;알래스카만|58.17|-148.35|s2;홍해|17.42|40.43|s2;오호츠크해|52.2|149.62|s2;웨들해|-74.53|-41.42|s2;페르시아만|25.51|53.04|s2;지중해|33.62|28.77|s2;로스해|-75.05|-168.08|s2;산호해|-18.56|156.86|s2;동해|39.13|133.28|s2;술라웨시해|3.62|122.75|s3;술루해|7.84|119.95|s3;노르웨이해|67.53|0.95|s3;그린란드해|77.21|-2.95|s3;반다해|-5.94|128.26|s3;루손 해협|22.09|120.87|s3;비스케이만|45.48|-4.27|s3;모잠비크 해협|-20.89|39.56|s3;기니만|3.08|3.74|s3;스코샤해|-61.16|-54.82|s3;발트해|55.91|18.93|s3;바렌츠해|75.25|37.69|s3;북해|56.2|3.11|s3;아일랜드해|52.52|-5.4|s3;자와해|-4.83|109.61|s3;안다만해|10.15|95.54|s3;황해|34.67|122.91|s3;동중국해|29.84|125.95|s3;축치해|69.24|-172.08|s3;캄페체만|19.65|-93.91|s3;아라푸라해|-9.46|134.84|s3;티모르해|-11.22|127.61|s3;타이만|8.96|102.25|s3;라카디브해|5.69|75.43|s3;벨링스하우젠해|-71.6|-80.49|s3;아문센해|-74.13|-106.59|s3;데이비스 해협|63.27|-58.05|s3;카라해|77.44|78.81|s3;랍테프해|75.79|122.74|s3;드레이크 해협|-64.55|-64.03|s3;베링해|56.43|-172.99|s3;사르가소해|27.53|-58.41|s3;그레이트오스트레일리아만|-35.27|130.98|s4;아덴만|12.92|49.57|s4;오만만|24.29|59.58|s4;티레니아해|39.74|11.96|s4;백해|67.93|42.56|s4;제임스만|53.97|-80.76|s4;카펀테리아만|-14.29|139.2|s4;캘리포니아만|24.41|-108.97|s4;허드슨 해협|63.58|-74.51|s4;영국 해협|49.46|-4.29|s4;온두라스만|16.31|-87.99|s4;보트니아만|61.37|19.4|s4;아드리아해|41.9|17.54|s4;핀란드만|59.97|27.15|s5;플로리다 해협|25.58|-79.3|s5;이오니아해|37.99|18.48|s5;세인트로렌스만|48.19|-62.93|s5;말루쿠해|-0.28|125.65|s5;비스마르크해|-3.78|147.99|s5;솔로몬해|-9.4|155.15|s5;통킹만|19.41|107.4|s5;믈라카 해협|6.23|98.49|s5;마카사르 해협|-3.23|117.55|s5;스람해|-2.33|131.22|s5;세토 내해|34.52|134.53|s5;타이완 해협|24.16|119.41|s5;메인만|42.95|-69.43|s5;지브롤터 해협|35.78|-5.92|s5;발레아레스해|40.38|1.88|s5;에게해|39.03|24.94|s5;보하이해|38.58|119.91|s5;파나마만|8.2|-79.17|s5;대한해협|33.66|128.09|s5;바티칸|41.9|12.45|c5;산마리노|43.94|12.44|c5;파두츠|47.13|9.52|c5;룩셈부르크|49.61|6.13|c5;팔리키르|6.92|158.15|c5;마주로|7.1|171.38|c5;푸나푸티|-8.52|179.22|c5;멜레케오크|7.49|134.63|c5;모나코|43.74|7.41|c5;사우스타라와|1.34|173.02|c5;모로니|-11.7|43.24|c5;안도라라베야|42.51|1.53|c5;인천|37.48|126.64|c4;포트오브스페인|10.65|-61.52|c5;키갈리|-1.95|30.06|c5;음바바네|-26.32|31.13|c5;주바|4.83|31.58|c5;류블랴나|46.06|14.51|c5;브라티슬라바|48.15|17.12|c5;도하|25.29|51.53|c5;포드고리차|42.47|19.27|c5;대전|36.34|127.42|c4;광주|35.17|126.91|c4;부산|35.1|129.01|c4;원산|39.16|127.43|c4;신의주|40.09|124.42|c4;베른|46.92|7.47|c5;프리슈티나|42.67|21.17|c5;로조|15.3|-61.39|c5;지부티|11.6|43.15|c5;반줄|13.45|-16.59|c5;스코페|42|21.43|c5;브리지타운|13.1|-59.62|c5;부줌부라|-3.38|29.36|c5;킹스타운|13.16|-61.22|c5;캐스트리스|14.01|-60.99|c5;바스테르|17.3|-62.72|c5;포트루이스|-20.17|57.5|c5;세인트조지스|12.05|-61.74|c5;마나마|26.24|50.58|c5;세인트존스|17.12|-61.85|c5;코지코드|11.25|75.77|c5;부바네스와르|20.27|85.83|c5;잠셰드푸르|22.79|86.2|c5;몬테비데오|-34.91|-56.19|c4;헬레나|46.59|-112.04|c5;비즈마크|46.81|-100.78|c5;보이시|43.61|-116.23|c5;산호세|37.33|-121.89|c5;새크라멘토|38.58|-121.47|c5;라스베이거스|36.16|-115.15|c5;샌타페이|35.69|-105.94|c5;포틀랜드|45.52|-122.68|c5;솔트레이크시티|40.78|-111.93|c5;샤이엔|41.14|-104.82|c5;디모인|41.58|-93.62|c5;오마하|41.24|-96.01|c5;오클라호마시티|35.47|-97.52|c5;피어|44.37|-100.35|c5;샌안토니오|29.42|-98.49|c5;산크리스토발|7.77|-72.25|c5;발렌시아|10.23|-67.98|c5;잭슨|32.3|-90.18|c5;롤리|35.77|-78.65|c5;클리블랜드|41.47|-81.7|c5;신시내티|39.16|-84.46|c5;내슈빌|36.17|-86.78|c5;멤피스|35.14|-90.03|c5;노퍽|36.85|-76.28|c5;밀워키|43.03|-87.92|c5;버펄로|42.88|-78.88|c5;피츠버그|40.43|-80|c5;시우다드과야나|8.37|-62.62|c5;로메|6.13|1.22|c4;튀니스|36.8|10.18|c4;코디액|57.79|-152.41|c5;콜드베이|55.2|-162.72|c5;베설|60.79|-161.76|c5;포인트 호프|68.35|-166.81|c5;우트키아비크|71.29|-156.79|c5;놈|64.51|-165.41|c5;발데즈|61.14|-146.35|c5;주노|58.3|-134.4|c5;페어뱅크스|64.84|-147.71|c5;프루도 베이|70.29|-148.67|c5;세바스토폴|44.6|33.52|c5;아부다비|24.47|54.37|c4;아시가바트|37.95|58.38|c4;사마르칸트|39.67|66.94|c5;루사카|-15.41|28.28|c4;하라레|-17.82|31.04|c4;불라와요|-20.17|28.58|c5;딜리|-8.56|125.58|c4;포트빌라|-17.73|168.32|c4;테구시갈파|14.1|-87.22|c4;조지타운|6.8|-58.17|c4;레이캬비크|64.14|-21.94|c4;포르토프랭스|18.54|-72.34|c4;글래스고|55.86|-4.24|c5;캄팔라|0.32|32.58|c4;아덴|12.78|45.01|c5;파라마리보|5.84|-55.17|c4;세비야|37.41|-5.98|c5;잔데르|13.8|8.98|c5;니아메|13.52|2.11|c4;포트수단|19.62|37.22|c5;두샨베|38.56|68.77|c4;쿠스코|-13.53|-71.97|c5;타크나|-18|-70.25|c5;트루히요|-8.12|-79.02|c5;이카|-14.07|-75.73|c5;아순시온|-25.29|-57.63|c4;마나과|12.15|-86.27|c4;프리타운|8.47|-13.24|c4;아가데즈|17|7.98|c5;니알라|12.06|24.89|c5;와우|7.7|27.99|c5;동골라|19.17|30.48|c5;카살라|15.46|36.39|c5;트롬쇠|69.64|18.99|c5;트론헤임|63.42|10.42|c5;베르겐|60.39|5.32|c5;이슬라마바드|33.69|73.08|c4;물탄|30.2|71.45|c5;하이데라바드|25.38|68.37|c5;페샤와르|34.01|71.53|c5;카트만두|27.72|85.31|c4;나칼라|-14.52|40.72|c5;블룸폰테인|-29.12|26.23|c4;프리토리아|-25.7|28.23|c4;포트모르즈비|-9.46|147.19|c4;호니아라|-9.44|159.95|c4;파나마시티|8.97|-79.53|c4;페스|34.06|-5|c5;라바트|34.03|-6.84|c4;마라케시|31.63|-8|c5;키시너우|47.01|28.86|c4;베이라|-19.82|34.87|c5;포트엘리자베스|-33.97|25.6|c5;마푸투|-25.95|32.59|c4;톰스크|56.49|84.98|c5;아나디리|64.74|177.47|c5;무르만스크|68.97|33.1|c5;아르한겔스크|64.57|40.55|c5;니즈니노브고로드|56.33|44|c5;볼고그라드|48.71|44.5|c5;우파|54.79|56.04|c5;예카테린부르크|56.85|60.6|c5;사마라|53.2|50.15|c5;카잔|55.75|49.12|c5;수르구트|61.26|73.43|c5;바르나울|53.35|83.75|c5;노보시비르스크|55.03|82.96|c5;모가디슈|2.07|45.36|c4;무스카트|23.59|58.38|c4;콜롬보|6.93|79.86|c4;세부|10.32|123.9|c5;일로일로|10.71|122.55|c5;다바오|7.11|125.63|c5;브라츠크|56.16|101.62|c5;이르쿠츠크|52.28|104.28|c5;크라스노야르스크|56.02|92.86|c5;딕손|73.51|80.55|c5;치타|52.06|113.47|c5;블라디보스토크|43.13|131.91|c5;니즈네얀스크|71.43|136.07|c5;야쿠츠크|62.03|129.74|c5;틱시|71.63|128.83|c5;마가단|59.57|150.81|c5;티후아나|32.5|-117.08|c5;치와와|28.65|-106.09|c5;마사틀란|23.22|-106.42|c5;탐피코|22.3|-97.87|c5;아카풀코|16.85|-99.92|c5;베라크루스|19.18|-96.16|c5;툭스틀라구티에레스|16.75|-93.15|c5;캉쿤|21.17|-86.83|c5;메리다|20.97|-89.62|c5;에누구|6.45|7.5|c5;소코토|13.06|5.24|c5;페름|58|56.25|c5;에르데네트|49.05|104.12|c5;울란바토르|47.92|106.91|c4;므베야|-8.89|33.43|c5;빈트후크|-22.57|17.08|c4;그루트폰테인|-19.57|18.12|c5;잔지바르|-6.16|39.2|c5;발렌시아|39.49|-0.4|c5;팔라나|59.08|159.95|c5;페트로파블롭스크캄차츠키|53.06|158.62|c5;아부자|9.05|7.49|c4;파당|-0.96|100.36|c5;비사우|11.87|-15.6|c4;팔레르모|38.13|13.35|c5;암만|31.95|35.93|c4;빌뉴스|54.68|25.32|c4;리가|56.95|24.1|c4;비슈케크|42.88|74.58|c4;자위관|39.82|98.3|c5;시닝|36.62|101.77|c5;구이린|25.28|110.28|c5;화이난|32.63|116.98|c5;산터우|23.37|116.67|c5;타라칸|3.3|117.63|c5;몸바사|-4.04|39.69|c5;마세루|-29.32|27.48|c4;안타나나리보|-18.91|47.51|c4;스마랑|-6.96|110.42|c5;팔렘방|-2.98|104.75|c5;반자르마신|-3.33|114.58|c5;마카사르|-5.14|119.43|c5;리옹|45.77|4.83|c5;키토|-0.21|-78.5|c4;산호세|9.93|-84.08|c4;산살바도르|13.7|-89.22|c4;킹스턴|17.98|-76.77|c4;카르타헤나|10.4|-75.52|c5;미투|1.2|-70.17|c5;붐바|2.19|22.46|c5;은자메나|12.12|15.05|c4;아베셰|13.84|20.83|c5;말라보|3.75|8.78|c4;룩소르|25.7|32.65|c5;아스마라|15.33|38.93|c4;자그레브|45.8|16|c4;탈린|59.43|24.73|c4;라싸|29.65|91.1|c5;하미|42.83|93.52|c5;허톈|37.1|79.93|c5;카슈가르|39.48|75.97|c5;인촨|38.47|106.27|c5;핑샹|27.62|113.85|c5;나가사키|32.76|129.89|c5;치치하얼|47.35|123.99|c5;키퀴트|-5.03|18.85|c5;마타디|-5.82|13.45|c5;콜웨지|-10.72|25.47|c5;루붐바시|-11.68|27.48|c5;릴롱궤|-13.98|33.78|c4;과테말라시티|14.62|-90.53|c4;카옌|4.93|-52.33|c5;리브르빌|0.39|9.46|c4;비샤카파트남|17.68|83.22|c5;수바|-18.13|178.44|c4;포르장티|-0.72|8.78|c5;팀북투|16.77|-3.02|c5;푼타아레나스|-53.16|-70.94|c5;이키케|-20.25|-70.13|c5;안토파가스타|-23.65|-70.4|c5;발파라이소|-33.05|-71.62|c5;발디비아|-39.82|-73.23|c5;콘셉시온|-36.83|-73.05|c5;푸에르토몬트|-41.47|-72.93|c5;누크|64.2|-51.73|c5;누악쇼트|18.09|-15.98|c4;바마코|12.65|-8|c4;아타르|20.52|-13.05|c5;젠네|13.9|-4.55|c5;세바|27.03|14.43|c5;벵가지|32.12|20.06|c5;테살로니키|40.7|22.88|c5;베이루트|33.87|35.51|c4;트빌리시|41.73|44.79|c4;곤다르|12.61|37.46|c5;아스타나|51.18|71.43|c4;카라간다|49.88|73.12|c5;알마티|43.33|76.91|c5;이스파한|32.7|51.7|c5;시라즈|29.63|52.57|c5;암리차르|31.64|74.87|c5;바라나시|25.33|83|c5;아산솔|23.69|86.98|c5;빌라이|21.21|81.37|c5;보팔|23.25|77.41|c5;마두라이|9.92|78.12|c5;코임바토르|11|76.95|c5;비엔티안|17.97|102.6|c4;브라자빌|-4.26|15.28|c4;코나크리|9.53|-13.68|c4;야무수크로|6.82|-5.28|c4;크루제이로 두 술|-7.63|-72.67|c5;레티시아|-4.2|-69.96|c5;마나우스|-3.1|-60|c5;카시아스|-4.83|-43.35|c5;산타렝|-2.43|-54.7|c5;마라바|-5.35|-49.12|c5;빌헤나|-12.72|-60.12|c5;지 파라나|-10.83|-61.97|c5;캄푸그란지|-20.45|-54.62|c5;플로리아노폴리스|-27.58|-48.52|c5;페이라지산타나|-12.25|-38.97|c5;위니펙|49.88|-97.17|c5;처칠|58.77|-94.17|c5;리자이나|50.45|-104.62|c5;새스커툰|52.17|-106.67|c5;캘거리|51.08|-114.08|c5;프린스루퍼트|54.32|-130.33|c5;빅토리아|48.43|-123.35|c5;악틱 베이|73.03|-85.17|c5;리솔루트|74.68|-94.9|c5;나우자트|66.53|-86.28|c5;옐로나이프|62.44|-114.4|c5;포트 굿 호프|66.27|-128.63|c5;화이트호스|60.72|-135.05|c5;보아비스타|2.82|-60.67|c5;마카파|0.03|-51.05|c5;오타와|45.42|-75.7|c4;포트 세번|55.98|-87.65|c5;선더베이|48.45|-89.27|c5;퀘벡|46.84|-71.25|c5;핼리팩스|44.65|-63.6|c5;세인트존스|47.58|-52.68|c5;나인|56.55|-61.69|c5;샬럿타운|46.25|-63.13|c5;엔델레|8.41|20.65|c5;베오그라드|44.82|20.47|c4;오보|5.4|26.5|c5;반다르스리브가완|4.88|114.93|c4;푸에르토 데시도|-47.75|-65.9|c5;리오가예고스|-51.63|-69.22|c5;코모도로리바다비아|-45.87|-67.5|c5;멘도사|-32.88|-68.82|c5;수크레|-19.04|-65.26|c4;리베랄타|-10.98|-66.1|c5;바이아블랑카|-38.74|-62.27|c5;마르델플라타|-38|-57.58|c5;코르도바|-31.4|-64.18|c5;포사다스|-27.36|-55.89|c5;벨모판|17.25|-88.77|c4;방기|4.37|18.56|c4;마루아|10.6|14.32|c5;야운데|3.87|11.51|c4;티라나|41.33|19.82|c4;예레반|40.18|44.51|c4;바쿠|40.4|49.86|c4;칸다하르|31.61|65.69|c5;프놈펜|11.55|104.91|c4;메농그|-14.67|17.7|c5;우암부|-12.75|15.76|c5;라파스|-16.5|-68.15|c4;산타크루스데라시에라|-17.75|-63.23|c5;오랑|35.71|-0.62|c5;코토누|6.36|2.4|c4;타만라세트|22.79|5.52|c5;가르다이아|32.49|3.67|c5;소피아|42.69|23.31|c4;민스크|53.9|27.56|c4;팀부|27.47|89.64|c4;가보로네|-24.65|25.91|c4;다윈|-12.43|130.85|c5;앨리스스프링스|-23.7|133.88|c5;캔버라|-35.28|149.13|c4;뉴캐슬|-32.93|151.77|c5;애들레이드|-34.93|138.6|c5;타운즈빌|-19.25|146.77|c5;브리즈번|-27.45|153.03|c5;호바트|-42.85|147.3|c5;와가두구|12.37|-1.53|c4;사라예보|43.85|18.38|c4;네피도|19.77|96.12|c4;산후안|18.44|-66.13|c5;스탠리|-51.7|-57.85|c5;해밀턴|32.29|-64.78|c5;누쿠알로파|-21.14|-175.22|c4;하르게이사|9.56|44.07|c4;빅토리아|-4.62|55.45|c4;상투메|0.34|6.73|c4;아피아|-13.84|-171.77|c4;발레타|35.9|14.51|c4;말레|4.17|73.51|c4;예루살렘|31.78|35.21|c4;프라이아|14.92|-23.52|c4;나소|25.08|-77.35|c4;니코시아|35.17|33.37|c4;가오슝|22.63|120.27|c5;웰링턴|-41.29|174.78|c4;크라이스트처치|-43.54|172.63|c5;선전|22.55|114.06|c4;쯔보|36.82|118|c4;미니애폴리스|44.98|-93.25|c4;호놀룰루|21.3|-157.86|c4;시애틀|47.6|-122.32|c4;피닉스|33.45|-112.07|c4;샌디에이고|32.72|-117.15|c4;세인트루이스|38.64|-90.24|c4;뉴올리언스|29.97|-90.09|c4;댈러스|32.77|-96.79|c4;마라카이보|10.73|-71.66|c4;보스턴|42.33|-71.07|c4;탬파|27.95|-82.46|c4;필라델피아|39.95|-75.18|c4;디트로이트|42.33|-83.05|c4;앵커리지|61.21|-149.89|c4;하노이|21.04|105.85|c3;호찌민시|10.76|106.7|c4;앙카라|39.93|32.86|c3;부다페스트|47.5|19.08|c3;사나|15.36|44.2|c3;바르셀로나|41.39|2.18|c4;부쿠레슈티|44.44|26.1|c3;알레포|36.23|37.17|c4;다마스쿠스|33.5|36.3|c3;취리히|47.38|8.55|c4;리스본|38.72|-9.15|c3;하르툼|15.59|32.53|c3;지다|21.52|39.22|c4;메카|21.43|39.82|c4;오슬로|59.92|10.75|c3;라호르|31.56|74.35|c4;카라치|24.87|66.99|c4;더반|-29.86|31.01|c4;상트페테르부르크|59.94|30.31|c4;과달라하라|20.67|-103.33|c4;푸에블라|19.03|-98.2|c4;카노|12|8.52|c4;바르샤바|52.23|21.01|c3;평양|39.02|125.75|c3;다르에스살람|-6.8|39.27|c3;메단|3.58|98.65|c4;더블린|53.35|-6.26|c3;몬로비아|6.31|-10.8|c3;나폴리|40.84|14.24|c4;밀라노|45.47|9.2|c4;쿠알라룸푸르|3.14|101.69|c3;란저우|36.06|103.79|c4;난닝|22.82|108.32|c4;구이양|26.58|106.72|c4;충칭|29.57|106.59|c4;푸저우|26.08|119.3|c4;광저우|23.12|113.26|c4;둥관|23.02|113.75|c4;반둥|-6.95|107.57|c4;수라바야|-7.25|112.75|c4;과야킬|-2.22|-79.92|c4;메데인|6.28|-75.58|c4;칼리|3.4|-76.5|c4;아바나|23.13|-82.37|c3;알렉산드리아|31.2|29.95|c4;프랑크푸르트|50.1|8.68|c4;함부르크|53.55|10|c4;뮌헨|48.13|11.57|c4;프라하|50.09|14.42|c3;쿠웨이트시|29.37|47.98|c3;시안|34.28|108.89|c4;타이위안|37.88|112.54|c4;우한|30.58|114.27|c4;창사|28.2|112.97|c4;쿤밍|25.04|102.7|c4;정저우|34.76|113.66|c4;선양|41.81|123.45|c4;지난|36.68|116.99|c4;톈진|39.08|117.2|c4;난창|28.68|115.88|c4;난징|32.05|118.78|c4;항저우|30.25|120.17|c4;히로시마|34.39|132.44|c4;창춘|43.87|125.34|c4;바오터우|40.65|109.82|c4;하얼빈|45.75|126.65|c4;삿포로|43.08|141.34|c4;산토도밍고|18.47|-69.93|c3;아크라|5.55|-0.22|c3;델리|28.67|77.23|c4;하이데라바드|17.4|78.48|c4;푸네|18.52|73.85|c4;나그푸르|21.17|79.09|c4;트리폴리|32.89|13.18|c3;텔아비브|32.08|34.77|c4;헬싱키|60.16|24.93|c3;마슈하드|36.27|59.57|c4;자이푸르|26.92|75.81|c4;칸푸르|26.46|80.32|c4;파트나|25.63|85.13|c4;첸나이|13.09|80.28|c4;아마다바드|23.03|72.58|c4;수라트|21.2|72.84|c4;코펜하겐|55.68|12.56|c3;아비장|5.32|-4.02|c3;벨렝|-1.45|-48.48|c4;브라질리아|-15.78|-47.92|c3;포르투알레그리|-30.05|-51.2|c4;쿠리치바|-25.42|-49.32|c4;포르탈레자|-3.75|-38.58|c4;사우바도르|-12.97|-38.48|c4;에드먼턴|53.55|-113.5|c4;몬트리올|45.5|-73.59|c4;고이아니아|-16.72|-49.3|c4;헤시피|-8.06|-34.91|c4;브뤼셀|50.84|4.33|c3;다카|23.73|90.41|c3;루안다|-8.84|13.23|c3;알제|36.77|3.05|c3;치타공|22.33|91.8|c4;퍼스|-31.95|115.84|c4;양곤|16.79|96.16|c3;샌프란시스코|37.78|-122.4|c3;덴버|39.74|-104.99|c3;휴스턴|29.74|-95.35|c3;마이애미|25.79|-80.23|c3;애틀랜타|33.74|-84.37|c3;시카고|41.85|-87.64|c3;카라카스|10.5|-66.92|c3;키이우|50.44|30.51|c3;두바이|25.21|55.29|c3;타슈켄트|41.3|69.27|c3;마드리드|40.4|-3.69|c3;제네바|46.21|6.14|c3;스톡홀름|59.32|18.07|c3;방콕|13.75|100.51|c3;리마|-12.05|-77.05|c3;다카르|14.72|-17.48|c3;요하네스버그|-26.17|28.03|c3;암스테르담|52.35|4.91|c3;카사블랑카|33.6|-7.62|c3;마닐라|14.61|120.98|c3;몬테레이|25.67|-100.33|c3;베를린|52.52|13.4|c3;우루무치|43.81|87.57|c3;청두|30.67|104.07|c3;오사카|34.69|135.5|c3;킨샤사|-4.33|15.31|c3;뉴델리|28.6|77.2|c3;벵갈루루|12.97|77.56|c3;아테네|37.99|23.73|c3;바그다드|33.34|44.39|c3;아디스아바바|9.04|38.7|c3;테헤란|35.67|51.42|c3;밴쿠버|49.28|-123.12|c3;토론토|43.66|-79.39|c3;부에노스아이레스|-34.61|-58.43|c3;카불|34.52|69.18|c3;빈|48.2|16.36|c3;멜버른|-37.82|144.97|c3;타이베이|25.04|121.57|c3;오클랜드|-36.85|174.76|c3;로스앤젤레스|34.05|-118.23|c2;워싱턴 D.C.|38.9|-77.01|c2;뉴욕|40.72|-74|c2;런던|51.5|-0.12|c2;이스탄불|41.02|28.97|c2;리야드|24.63|46.72|c2;케이프타운|-33.92|18.43|c2;모스크바|55.75|37.61|c2;멕시코시티|19.44|-99.13|c2;라고스|6.45|3.39|c2;로마|41.9|12.48|c2;베이징|39.9|116.39|c2;나이로비|-1.28|36.81|c2;자카르타|-6.17|106.83|c2;보고타|4.6|-74.09|c2;카이로|30.05|31.25|c2;상하이|31.22|121.43|c2;도쿄|35.69|139.75|c2;뭄바이|19.07|72.88|c2;파리|48.86|2.35|c2;산티아고|-33.44|-70.65|c2;콜카타|22.57|88.37|c2;리우데자네이루|-22.91|-43.21|c2;상파울루|-23.56|-46.63|c2;시드니|-33.87|151.21|c2;싱가포르|1.29|103.85|c2;홍콩|22.31|114.18|c2";
+const plc=PLACE_DATA.split(";").map(function(s){const a=s.split("|"),la=+a[1]*DEG,lo=+a[2]*DEG,cl=Math.cos(la);return {t:a[0],k:a[3].charAt(0),p:+a[3].slice(1),x:cl*Math.cos(lo),y:Math.sin(la),z:-cl*Math.sin(lo),el:null,sx:0,sy:0,sc:0}});
+const plcPool=[],plcCand=[];
+{const box=$("placeLbls");for(let i=0;i<28;i++){const e=document.createElement("div");e.className="plc";box.appendChild(e);plcPool.push(e)}}
+function plcFree(o){if(o.el){o.el.style.opacity=0;plcPool.push(o.el);o.el=null}}
+// 글자 폭 어림(한글은 글자 크기만큼, 그 밖은 0.58배). 라벨끼리 겹치는지 볼 때만 쓴다.
+function txtW(s,fs,ls){let w=0;for(let i=0;i<s.length;i++)w+=(s.charCodeAt(i)>0x2e7f?1:0.58)*fs+ls;return w}
+let hudRects=[],hudAt=0,plcOn=false;
+function refreshHudRects(){const sr=stage.getBoundingClientRect();hudRects=[];stage.querySelectorAll(".hudBox,#miniMap").forEach(function(e){const r=e.getBoundingClientRect();if(r.width>0&&r.height>0)hudRects.push([r.left-sr.left-6,r.top-sr.top-4,r.right-sr.left+6,r.bottom-sr.top+4])})}
+// 보이는 지명 가운데 우선순위가 높고 ISS에 가까운 것부터 자리를 잡고, 겹치는 것은 뺀다. 이미 떠 있는 것은 조금 더 버틴다(깜박임 방지).
+function updPlaces(g){
+if(!issView){if(plcOn){plcOn=false;for(const o of plc)plcFree(o)}return}
+plcOn=true;
+const nowW=Date.now();if(nowW-hudAt>700){hudAt=nowW;refreshHudRects()}
+const C=camera.position,cg=Math.cos(g),sg=Math.sin(g),rc=C.length(),small=W<460,fsC=small?10:11,fsA=small?11:12;
+plcCand.length=0;
+for(let i=0;i<plc.length;i++){const o=plc[i],x=o.x*cg+o.z*sg,z=-o.x*sg+o.z*cg,d=x*C.x+o.y*C.y+z*C.z;
+if(d<1.002){plcFree(o);continue}
+v3a.set(x,o.y,z).project(camera);
+if(v3a.z>1||v3a.x<-1.02||v3a.x>1.02||v3a.y<-1.02||v3a.y>1.02){plcFree(o);continue}
+o.sx=(v3a.x*0.5+0.5)*W;o.sy=(-v3a.y*0.5+0.5)*H;o.sc=o.p-1.6*(d-1)/(rc-1)-(o.el?1:0);plcCand.push(o)}
+plcCand.sort(function(a,b){return a.sc-b.sc});
+const boxes=hudRects.slice(),max=small?10:16;let n=0;
+{const ls=$("lblSeoul");if(ls.style.display!=="none"){const x=parseFloat(ls.style.left)+8,y=parseFloat(ls.style.top)-14;boxes.push([x-6,y-3,x+34,y+16])}}
+for(let i=0;i<plcCand.length;i++){const o=plcCand[i];let keep=false;
+if(n<max){const city=o.k==="c",fs=city?fsC:fsA,sp=o.k==="o"?fs*0.3:o.k==="n"?fs*0.18:o.k==="s"?fs*0.08:0,w=txtW(o.t,fs,sp)+(city?9:0),h=Math.round(fs*1.36);
+const x0=city?o.sx-2:o.sx-w/2,y0=o.sy-h/2;
+if(x0>4&&x0+w<W-4&&y0>4&&y0+h<H-4){let hit=false;for(let j=0;j<boxes.length;j++){const b=boxes[j];if(x0<b[2]&&x0+w>b[0]&&y0<b[3]&&y0+h>b[1]){hit=true;break}}
+if(!hit){if(!o.el){o.el=plcPool.shift()||null;if(o.el){o.el.textContent=o.t;o.el.className="plc "+o.k}}
+if(o.el){boxes.push([x0-6,y0-3,x0+w+6,y0+h+3]);keep=true;n++;o.el.style.transform="translate("+x0.toFixed(1)+"px,"+y0.toFixed(1)+"px)";o.el.style.opacity=1}}}}
+if(!keep)plcFree(o)}}
+// ── 작은 세계지도(ISS 시점에서만 보인다): 지금 위치, 보는 방향, 지나온·지나갈 경로, 밤 쪽 ──
+const mm=$("miniMap"),mctx=mm.getContext("2d");let mmBase=null,mmImg=null,mmOn=false,lookAz=0;
+function mmTrack(x,arr,n1,w,h,col,dash){x.strokeStyle=col;x.lineWidth=Math.max(1,dpr);x.setLineDash(dash);x.beginPath();let px=null;
+for(let i=0;i<n1;i++){const lon=Math.atan2(-arr[i*3+2],arr[i*3]),lat=Math.asin(Math.max(-1,Math.min(1,arr[i*3+1]/1.006))),mx=(lon/TWO+0.5)*w,my=(0.5-lat/Math.PI)*h;if(px===null||Math.abs(mx-px)>w/2)x.moveTo(mx,my);else x.lineTo(mx,my);px=mx}
+x.stroke();x.setLineDash([])}
+function drawMini(g,sun,latDeg,lonRad){
+const cw=mm.clientWidth;if(!cw)return;
+const w=Math.round(cw*dpr),h=Math.round(cw*dpr/2);if(mm.width!==w||mm.height!==h){mm.width=w;mm.height=h;mmBase=null}
+const im=globeMat.uniforms.dayTex.value.image;
+if(im&&(!mmBase||mmImg!==im)){mmImg=im;mmBase=document.createElement("canvas");mmBase.width=w;mmBase.height=h;mmBase.getContext("2d").drawImage(im,0,0,w,h)}
+const x=mctx;x.setTransform(1,0,0,1,0,0);
+if(mmBase)x.drawImage(mmBase,0,0);else{x.fillStyle="#10233f";x.fillRect(0,0,w,h)}
+// 밤 쪽을 어둡게 덮는다. 경계의 위도는 tan(위도) = -cos(시간각) / tan(태양 적위).
+const d0=Math.asin(sun[2]),dec=Math.abs(d0)<0.01?(d0<0?-0.01:0.01):d0,ls=Math.atan2(sun[1],sun[0])-g,edge=dec>0?h:0;
+x.fillStyle="rgba(0,4,18,0.55)";x.beginPath();x.moveTo(0,edge);
+for(let i=0;i<=60;i++){const lt=Math.atan(-Math.cos(-Math.PI+i/60*TWO-ls)/Math.tan(dec));x.lineTo(i/60*w,(0.5-lt/Math.PI)*h)}
+x.lineTo(w,edge);x.closePath();x.fill();
+mmTrack(x,pastPos,pastN,w,h,"rgba(255,190,90,0.95)",[]);
+mmTrack(x,futPos,94,w,h,"rgba(255,255,255,0.9)",[3*dpr,3*dpr]);
+x.fillStyle="#ffd166";x.beginPath();x.arc((126.98/360+0.5)*w,(90-37.57)/180*h,1.6*dpr,0,TWO);x.fill();
+const ix=((lonRad*RAD%360+540)%360)/360*w,iy=(90-latDeg)/180*h;
+let dx=Math.sin(lookAz)/Math.max(0.25,Math.cos(latDeg*DEG)),dy=-Math.cos(lookAz);const a0=Math.atan2(dy,dx);
+x.fillStyle="rgba(255,255,255,0.4)";x.beginPath();x.moveTo(ix,iy);x.arc(ix,iy,h*0.24,a0-0.42,a0+0.42);x.closePath();x.fill();
+x.fillStyle="#56d6ff";x.strokeStyle="#fff";x.lineWidth=dpr;x.beginPath();x.arc(ix,iy,2.6*dpr,0,TWO);x.fill();x.stroke()}
+// ── 세밀한 땅(ISS 시점에서만): NASA 조각 서비스(GIBS)의 낮 그림을 땅 위에 덮는다 ──
+// 조각은 512픽셀, 단계 n의 한 변은 288°÷2ⁿ, 왼쪽 위(서경 180°, 북위 90°)에서 센다. 단계 3–7만 쓴다(3부터 지구에 딱 맞는다).
+// 가까운 땅은 세밀한 단계, 먼 땅은 거친 단계를 고른다. 못 받은 자리는 원래 지구 그림이 그대로 보인다.
+// 받는 양을 줄이는 장치: ISS 시점·1배속·낮 쪽에서만 받는다. 좁은 화면이나 데이터 절약 설정이면 가장 세밀한 단계를 쓰지 않는다. 연달아 8번 실패하면 5분 쉰다. ISS 시점을 나가면 받아 둔 조각을 버린다.
+const TILE_LAYER="BlueMarble_ShadedRelief_Bathymetry",TILE_ZMIN=3,TILE_K=1.4,TILE_MAXLOAD=6,TILE_FADE=400,TILE_KEY="iss.tiles.v1";
+const tiles=new Map(),tileOut=[],saveData=!!(navigator.connection&&navigator.connection.saveData);
+let tileOn=!saveData,tileAt=0,tileStamp=-1,tileLoading=0,tileFailRun=0,tileHold=0;
+try{const v=localStorage.getItem(TILE_KEY);if(v==="0")tileOn=false;else if(v==="1")tileOn=true}catch(e){}
+$("chkTiles").checked=tileOn;
+const tileVS="attribute vec2 guv;varying vec2 vUv;varying vec2 vG;varying vec3 vN;varying vec3 vW;void main(){vUv=uv;vG=guv;vN=normalize(mat3(modelMatrix)*normal);vec4 wp=modelMatrix*vec4(position,1.0);vW=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}";
+// 낮밤 음영과 가장자리 푸른 기운은 지구 본체와 같은 식이다. 낮 색만 조각에서 가져오고 밤 색은 본체의 밤 그림을 그대로 쓴다.
+const tileFS="uniform sampler2D tileTex;uniform sampler2D nightTex;uniform vec3 sunDir;uniform float op;varying vec2 vUv;varying vec2 vG;varying vec3 vN;varying vec3 vW;void main(){vec3 n=normalize(vN);float c=dot(n,normalize(sunDir));float m=smoothstep(-0.12,0.22,c);vec3 day=texture2D(tileTex,vUv).rgb*(0.3+0.95*clamp(c,0.0,1.0));vec3 nt=texture2D(nightTex,vG).rgb;vec3 night=nt*1.2+vec3(0.012,0.02,0.05);vec3 col=mix(night,day,m);vec3 vd=normalize(cameraPosition-vW);float rim=pow(1.0-clamp(dot(vd,n),0.0,1.0),3.0);col+=vec3(0.25,0.45,0.9)*rim*(0.25+0.55*m);gl_FragColor=vec4(col,op);}";
+// 조각 하나가 덮는 위도·경도 네모를 구 위의 그물로 만든다. 세밀한 단계일수록 살짝 더 높이 둬서 거친 조각 위에 겹쳐 보이게 한다.
+function tileGeom(z,r,c){
+const T=288/(1<<z),lonW=-180+c*T,latN=90-r*T,n=z<=3?16:z===4?8:z===5?6:4,R=1.0006+z*0.00006,m=(n+1)*(n+1);
+const pos=new Float32Array(m*3),nor=new Float32Array(m*3),uv=new Float32Array(m*2),guv=new Float32Array(m*2),idx=[];let k=0;
+for(let j=0;j<=n;j++){const lat=latN-T*j/n,la=lat*DEG,cl=Math.cos(la),sl=Math.sin(la);
+for(let i=0;i<=n;i++){const lon=lonW+T*i/n,lo=lon*DEG,x=cl*Math.cos(lo),zz=-cl*Math.sin(lo);
+nor[k*3]=x;nor[k*3+1]=sl;nor[k*3+2]=zz;pos[k*3]=x*R;pos[k*3+1]=sl*R;pos[k*3+2]=zz*R;
+uv[k*2]=i/n;uv[k*2+1]=1-j/n;guv[k*2]=(lon+180)/360;guv[k*2+1]=(lat+90)/180;k++}}
+for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,d=a+n+1,e=d+1;idx.push(a,d,b,b,d,e)}
+const geo=new THREE.BufferGeometry();
+geo.setAttribute("position",new THREE.BufferAttribute(pos,3));geo.setAttribute("normal",new THREE.BufferAttribute(nor,3));
+geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));geo.setAttribute("guv",new THREE.BufferAttribute(guv,2));geo.setIndex(idx);return geo}
+function tileDrop(t){if(t.mesh){earth.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.uniforms.tileTex.value.dispose();t.mesh.material.dispose();t.mesh=null}tiles.delete(t.key)}
+function tileLoad(t){
+t.state=1;tileLoading++;
+ldr.load("https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/"+TILE_LAYER+"/default/500m/"+t.z+"/"+t.r+"/"+t.c+".jpeg",function(tex){
+tileLoading--;tileFailRun=0;tileAt=0;dirty=true;
+if(tiles.get(t.key)!==t){tex.dispose();return}
+tex.anisotropy=maxAniso;
+const mat=new THREE.ShaderMaterial({uniforms:{tileTex:{value:tex},nightTex:globeMat.uniforms.nightTex,sunDir:globeMat.uniforms.sunDir,op:{value:0}},vertexShader:tileVS,fragmentShader:tileFS,transparent:true,side:THREE.DoubleSide});
+t.mesh=new THREE.Mesh(tileGeom(t.z,t.r,t.c),mat);t.mesh.renderOrder=-1+t.z*0.01;t.mesh.visible=false;earth.add(t.mesh);t.state=2;
+},undefined,function(){tileLoading--;t.state=3;tileAt=0;dirty=true;if(++tileFailRun>=8){tileFailRun=0;tileHold=Date.now()+5*60000}})}
+// 조각 하나를 볼지, 더 잘게 나눌지 정한다. 조각 안의 점 몇 개가 지평선 안쪽이고 화면에 들어오며 낮 쪽이면 본다.
+// 화면의 한 픽셀이 땅에서 차지하는 크기보다 조각의 한 픽셀이 TILE_K배 넘게 크면 한 단계 더 나눈다.
+function tileVisit(z,r,c,C,cg,sg,pix,zmax){
+const T=288/(1<<z),lonW=-180+c*T,latN=90-r*T,n=z<=3?6:z===4?4:2;let vis=false,lit=false,dmin=1e9;
+for(let j=0;j<=n;j++){const la=(latN-T*j/n)*DEG,cl=Math.cos(la),y=Math.sin(la);
+for(let i=0;i<=n;i++){const lo=(lonW+T*i/n)*DEG,lx=cl*Math.cos(lo),lz=-cl*Math.sin(lo),x=lx*cg+lz*sg,zz=-lx*sg+lz*cg;
+if(x*C.x+y*C.y+zz*C.z<1)continue;
+if(x*sunDir3.x+y*sunDir3.y+zz*sunDir3.z>-0.12)lit=true;
+v3a.set(x,y,zz).project(camera);
+if(v3a.z<1&&v3a.x>-1.2&&v3a.x<1.2&&v3a.y>-1.2&&v3a.y<1.2){vis=true;const d=Math.hypot(x-C.x,y-C.y,zz-C.z);if(d<dmin)dmin=d}}}
+if(!vis||!lit)return;
+if(z<zmax&&T/512*DEG>dmin*pix*TILE_K){const r2=r*2,c2=c*2;tileVisit(z+1,r2,c2,C,cg,sg,pix,zmax);tileVisit(z+1,r2,c2+1,C,cg,sg,pix,zmax);tileVisit(z+1,r2+1,c2,C,cg,sg,pix,zmax);tileVisit(z+1,r2+1,c2+1,C,cg,sg,pix,zmax)}
+else tileOut.push([z,r,c,dmin])}
+function updTiles(g){
+if(document.hidden)return;
+if(!(issView&&tileOn&&speed===1)){if(tileStamp!==-1){tileStamp=-1;for(const t of [...tiles.values()])tileDrop(t);dirty=true}return}
+const nowP=performance.now();
+if(nowP-tileAt>250||tileStamp===-1){
+tileAt=nowP;tileStamp=nowP;tileOut.length=0;
+const small=W<460,zmax=small||saveData?6:7,keep=small?40:64,hold=Date.now()<tileHold;
+const C=camera.position,pix=issVf*DEG/(H*Math.min(2,dpr)),cg=Math.cos(g),sg=Math.sin(g);
+for(let r=0;r<5;r++)for(let c=0;c<10;c++)tileVisit(TILE_ZMIN,r,c,C,cg,sg,pix,zmax);
+tileOut.sort(function(a,b){return a[3]-b[3]});if(tileOut.length>48)tileOut.length=48;
+for(let i=0;i<tileOut.length;i++){const w=tileOut[i],key=w[0]+"/"+w[1]+"/"+w[2];let t=tiles.get(key);
+if(!t){t={key:key,z:w[0],r:w[1],c:w[2],mesh:null,state:0,t0:0,used:0};tiles.set(key,t)}
+t.used=tileStamp;if(t.state===0&&!hold&&tileLoading<TILE_MAXLOAD)tileLoad(t);
+// 아직 다 뜨지 않은 조각은, 이미 받아 둔 한 단계 위 조각을 그동안 보여 준다(흐린 원래 그림이 비치는 것을 막는다).
+if(!(t.state===2&&t.mesh.visible&&nowP-t.t0>=TILE_FADE)){let z=t.z,r=t.r,c=t.c;while(z>TILE_ZMIN){z--;r>>=1;c>>=1;const a=tiles.get(z+"/"+r+"/"+c);if(a&&a.state===2){a.used=tileStamp;break}}}}
+let chg=false;
+for(const t of tiles.values()){const on=t.used===tileStamp;
+if(t.mesh){if(on!==t.mesh.visible){chg=true;if(on)t.t0=nowP;t.mesh.visible=on}}
+else if(!on&&t.state!==1)tiles.delete(t.key)}
+if(tiles.size>keep){const old=[...tiles.values()].filter(function(t){return t.used!==tileStamp&&t.state===2}).sort(function(a,b){return a.used-b.used});for(let i=0;i<old.length&&tiles.size>keep;i++)tileDrop(old[i])}
+if(chg)dirty=true}
+let fading=false;
+for(const t of tiles.values())if(t.mesh&&t.mesh.visible){const o=Math.min(1,(nowP-t.t0)/TILE_FADE);t.mesh.material.uniforms.op.value=o;if(o<1)fading=true}
+if(fading)dirty=true}
+$("chkTiles").addEventListener("change",function(){tileOn=this.checked;tileAt=0;try{localStorage.setItem(TILE_KEY,tileOn?"1":"0")}catch(e){}});
 const _txt={};
 function setT(id,s){if(_txt[id]!==s){_txt[id]=s;$(id).textContent=s}}
 function setH(id,s){if(_txt[id]!==s){_txt[id]=s;$(id).innerHTML=s}}
@@ -311,14 +471,36 @@ if(clouds)clouds.rotation.y=g+(simT/86400000*0.01*TWO)%TWO;
 const pv=issPV(simT);let ip,latI,altI,spdI;
 if(pv){const p=pv.position,v=pv.velocity;ip=[p.x/RE,p.y/RE,p.z/RE];const gd=satellite.eciToGeodetic(p,g);latI=gd.latitude*RAD;altI=gd.height;spdI=Math.hypot(v.x,v.y,v.z)}
 else{ip=simpleECI(simT);const r0=Math.hypot(ip[0],ip[1],ip[2]);latI=Math.asin(ip[2]/r0)*RAD;altI=(r0-1)*RE;spdI=Math.sqrt(MU/(r0*RE))}
+const ipv=eci2three(ip);
+if(issView){
+// 위쪽 = 지구 반대 방향, 정면 = 진행 방향(2초 뒤 위치와의 차이에서 위아래 성분을 뺀 것).
+const asp=W/Math.max(1,H);issVf=asp>=1?issFov:2*Math.atan(Math.tan(issFov*DEG/2)/Math.sqrt(asp))*RAD;
+const up=v3u.copy(ipv).normalize();
+const fw=v3f.copy(eci2three(issECI(simT+2000))).sub(ipv);fw.addScaledVector(up,-fw.dot(up)).normalize();
+const rt=v3r.crossVectors(fw,up);
+const cy=Math.cos(lookYaw),sy=Math.sin(lookYaw),cl=Math.cos(lookPitch),sl=Math.sin(lookPitch);
+v3a.copy(ipv).addScaledVector(fw,cl*cy).addScaledVector(rt,cl*sy).addScaledVector(up,sl);
+camera.position.copy(ipv);camera.up.copy(up);camera.lookAt(v3a);
+setCam(issVf,0.003);
+// 보는 방향의 방위(북쪽 기준, 동쪽이 +). 작은 세계지도의 쐐기에 쓴다.
+{const hx=fw.x*cy+rt.x*sy,hy=fw.y*cy+rt.y*sy,hz=fw.z*cy+rt.z*sy;
+const nN=v3n.set(0,1,0).addScaledVector(up,-up.y).normalize(),eE=v3e.crossVectors(nN,up);
+lookAz=Math.atan2(hx*eE.x+hy*eE.y+hz*eE.z,hx*nN.x+hy*nN.y+hz*nN.z)}
+}else{
 if(follow){yaw=Math.atan2(ip[1],ip[0]);pitch+=(followPitch(ip)-pitch)*Math.min(1,frameDt*5)}else if(ground){yaw=yawOff+g}
 const hv=Math.atan(Math.tan(20*DEG)*(W/Math.max(1,H)));
 const baseD=Math.max(1/Math.sin(0.88*20*DEG),1/Math.sin(0.88*hv));
 const dist=baseD/zoom,cp=Math.cos(pitch),sp=Math.sin(pitch);
 camera.position.set(cp*Math.cos(yaw)*dist,sp*dist,-cp*Math.sin(yaw)*dist);
-camera.lookAt(0,0,0);
+camera.up.set(0,1,0);camera.lookAt(0,0,0);
+setCam(40,0.1);
+}
+issSprite.visible=ringLine.visible=ringFaint.visible=nadirLine.visible=subDot.visible=atmo.visible=!issView;
+limb.visible=issView;seoulPin.scale.setScalar(issView?0.3:1);
+if(clouds)clouds.scale.setScalar(issView?CLOUD_R_ISS/CLOUD_R:1);
+// ISS 시점에서는 지상 경로를 앞뒤 20분 치만 그린다(먼 궤도의 선이 지평선에 겹쳐 어지럽다).
+futGeo.setDrawRange(0,issView?21:futN);pastGeo.setDrawRange(issView?pastN-21:0,issView?21:pastN);
 updateGeom();
-const ipv=eci2three(ip);
 issSprite.position.copy(ipv);
 const sub=ipv.clone().normalize();
 subDot.position.copy(sub).multiplyScalar(1.005);
@@ -328,7 +510,7 @@ np[0]=ipv.x;np[1]=ipv.y;np[2]=ipv.z;np[3]=sub.x*1.005;np[4]=sub.y*1.005;np[5]=su
 nadirGeo.attributes.position.needsUpdate=true;
 sunSprite.position.copy(sunDir3).multiplyScalar(8);
 renderer.render(scene,camera);
-placeLabel($("lblIss"),ipv);
+if(issView)$("lblIss").style.display="none";else placeLabel($("lblIss"),ipv);
 placeLabel($("lblSeoul"),earth.localToWorld(v3a.copy(seoulLocal)));
 placeLabel($("lblSun"),sunSprite.position);
 const sd=ip[0]*sun[0]+ip[1]*sun[1]+ip[2]*sun[2];
@@ -342,6 +524,10 @@ setH("hudSpd",live?"<span style='color:#5ee08a'>●</span> 실시간":(playing?"
 const lonI=Math.atan2(ip[1],ip[0])-g;
 const far=Math.abs(simT-elsEpochMs)/86400000;
 setH("hudIss","위도 "+fmtLat(latI)+" · 경도 "+fmtLon(lonI)+"<br>고도 "+Math.round(altI)+" km · 속도 "+spdI.toFixed(2)+" km/s<br>주기 "+(Torb/60).toFixed(1)+"분 · 경사각 "+inclDeg.toFixed(1)+"°<br><span style='color:"+(lit?"#ffd166":"#9fb4d8")+"'>●</span> "+(lit?"햇빛 받는 중":"지구 그림자 통과 중")+(far>7?"<br><span style='color:#ffb86b'>⚠ 궤도 자료와 "+Math.round(far)+"일 차이 · 위치는 참고용</span>":""));
+if(mmOn!==issView){mmOn=issView;mm.style.display=issView?"block":"none";$("lblTiles").style.display=issView?"":"none";hudAt=0}
+updPlaces(g);
+updTiles(g);
+if(issView)drawMini(g,sun,latI,lonI);
 if(!dragTod){const tv=k.h*60+k.mi;if(+todS.value!==tv)todS.value=tv}
 const diy=(k.y%4===0&&k.y%100!==0)||k.y%400===0?366:365;
 if(+dateS.max!==diy)dateS.max=diy;
