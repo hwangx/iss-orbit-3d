@@ -4,6 +4,6 @@
 
 **Live: https://hwangx.github.io/iss-orbit-3d/**
 
-- 궤도 요소: Celestrak TLE (NORAD 25544). 실측 추적이 아닌 시뮬레이션 — epoch에서 멀어질수록 오차 누적
+- 위치 계산: SGP4 (satellite.js). 궤도 자료: CelesTrak (NORAD 25544) — 2시간에 한 번 이하로 자동 갱신하고, 받지 못하면 내장 자료를 쓴다
 - 텍스처: NASA Blue Marble / Earth at Night (three-globe 예제 이미지, CDN)
-- `index.html` — WebGL 실사 지구 (인터넷 필요) · `iss_orbit_3d.html` — 의존성 없는 오프라인 버전
+- `index.html` — WebGL 실사 지구 (인터넷 필요) · `iss_orbit_3d.html` — 의존성 없는 오프라인 버전 (간이 계산식)

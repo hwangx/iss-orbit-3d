@@ -15,7 +15,7 @@ h1 small{font-weight:400;font-size:12px;color:#8aa0c8;margin-left:8px}
 #issStage{position:relative;width:100%;height:clamp(300px,62vh,640px);border-radius:14px;border:1px solid #1d2c4a;overflow:hidden;background:#060a16;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 #issStage canvas{display:block}
 #issGlobe{width:100%;height:100%}
-.hudBox{position:absolute;pointer-events:none;color:#d6e2ff;font-size:12px;line-height:1.5}
+.hudBox{position:absolute;pointer-events:none;color:#d6e2ff;font-size:12px;line-height:1.5;word-break:keep-all}
 .issRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .issLbl{font-size:13px;color:#8aa0c8;min-width:78px}
 button{background:#16233f;border:1px solid #2c3f63;color:#dbe6ff;border-radius:8px;padding:7px 13px;font-size:13px;cursor:pointer;font-family:inherit}
@@ -23,10 +23,11 @@ button:active{transform:scale(0.97)}
 button.on{background:#1c3a66;border-color:#4da3ff}
 input[type=range]{flex:1;min-width:150px;accent-color:#4da3ff;height:24px}
 label{font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#4da3ff;flex:none}
 .val{font-size:13px;font-weight:600;min-width:46px}
 #legend{margin-top:12px;font-size:12px;color:#8aa0c8;line-height:1.7}
 #foot{margin-top:14px;font-size:11px;color:#5c6f95;line-height:1.7}
-@media(max-width:480px){.hudBox{font-size:11px}#issYearWrap{width:88px !important}.issRow{gap:6px}.issLbl{min-width:auto;font-size:12px}button{padding:6px 9px;font-size:12px}#btnPlay{min-width:64px !important}.val{min-width:40px;font-size:12px}label{font-size:12px}}
+@media(max-width:480px){.hudBox{font-size:11px}#issYearWrap{width:88px !important}#hudSeason .sdot{display:block;height:0;overflow:hidden}.issRow{gap:6px}.issLbl{min-width:auto;font-size:12px}button{padding:6px 9px;font-size:12px;min-height:38px}#btnPlay{min-width:64px !important}.val{min-width:40px;font-size:12px}label{font-size:12px;min-height:38px}}
 </style>
 </head>
 <body>
@@ -52,7 +53,7 @@ label{font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer}
 <button id="btnPlay" aria-label="재생 또는 일시정지" style="min-width:88px">일시정지</button>
 <button id="btnNow">지금</button>
 <button id="btnKr">한반도</button>
-<label><input type="checkbox" id="chkFollow">ISS 따라가기</label>
+<label><input type="checkbox" id="chkFollow" checked>ISS 따라가기</label>
 </div>
 <div class="issRow">
 <span class="issLbl">배속</span>
@@ -73,25 +74,67 @@ label{font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer}
 <span class="val" id="dateLbl" style="min-width:64px"></span>
 </div>
 <div id="legend">드래그 회전 · 휠/핀치 줌 · <span style="color:#2a9fc4">━ ISS 궤도</span> · <span style="color:#c9871d">━ 지나온 지상경로 45분</span> · ┄ 예정 지상경로 95분</div>
-<div id="foot">물리 모델: 원궤도 + J2 승교점 세차 근사. 궤도 요소 출처: Celestrak TLE (NORAD 25544, epoch 2026-06-10 09:59 UTC). epoch에서 멀어질수록 진행 방향 오차가 커집니다(실측 추적이 아닌 시뮬레이션). 해안선은 단순화된 근사 형상입니다.</div>
+<div id="foot">위치 계산: 간이 계산식(원궤도 + 궤도면·근지점 회전 + 감속 항). 정밀 계산(SGP4)은 온라인 버전(index.html)에 있습니다. 궤도 자료: CelesTrak (NORAD 25544) · <span id="elsInfo"></span>. 궤도 자료의 기준 시각에서 멀어질수록 위치 오차가 커집니다. 해안선은 단순화된 근사 형상입니다.</div>
 </div>
 <script>
 (function(){
 "use strict";
 const $=function(id){return document.getElementById(id)};
 const DEG=Math.PI/180,RAD=180/Math.PI,RE=6371,TWO=2*Math.PI;
-const TLE={epochMs:Date.UTC(2026,0,1)+(161.41633915-1)*86400000,incl:51.6361*DEG,raan0:333.6061,argp:172.3680,m0:187.7399,mm:15.49162374};
 const MU=398600.4418,J2=1.08263e-3,REQ=6378.137;
-const Torb=86400/TLE.mm;
-const aKm=Math.cbrt(MU*Math.pow(Torb/TWO,2));
-const rOrb=aKm/RE;
-const raanDotDay=-1.5*(TWO/Torb)*J2*Math.pow(REQ/aKm,2)*Math.cos(TLE.incl)*86400*RAD;
-const altKm=Math.round(aKm-RE),vKms=Math.sqrt(MU/aKm);
+// 궤도 자료 내장본. 온라인이면 CelesTrak에서 새 자료를 받아 덮어쓴다(오프라인이면 내장본 그대로 쓴다).
+const ELS_EMBED={"OBJECT_NAME":"ISS (ZARYA)","OBJECT_ID":"1998-067A","EPOCH":"2026-12-22T17:40:55.742592","MEAN_MOTION":"15.49958811","ECCENTRICITY":".00067639","INCLINATION":"51.6327","RA_OF_ASC_NODE":"86.8760","ARG_OF_PERICENTER":"156.4419","MEAN_ANOMALY":"203.6881","EPHEMERIS_TYPE":"0","CLASSIFICATION_TYPE":"U","NORAD_CAT_ID":"25544","ELEMENT_SET_NO":"999","REV_AT_EPOCH":"60098","BSTAR":".11183752E-3","MEAN_MOTION_DOT":".5924E-4","MEAN_MOTION_DDOT":"0"};
+// CelesTrak 이용 정책: 자료는 2시간에 한 번 갱신되니 그보다 자주 받지 않는다. 200이 아닌 응답을 받으면 멈춘다.
+const ELS_URL="https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=csv";
+const ELS_KEY="iss.gp.v1",ELS_MIN_MS=2*3600*1000;
+let TLE=null,Torb=5575,aKm=6795,rOrb=1.0666,raanDotDay=-4.96,argpDotDay=3.7,altKm=424,vKms=7.66;
+let elsFetchedAt=0,elsNote="",elsBusy=false,dirty=true,infoAt=0;
+function epochMsOf(o){return Date.parse(/Z$/.test(o.EPOCH)?o.EPOCH:o.EPOCH+"Z")}
+// 간이 계산식의 상수: 원궤도 + 궤도면 회전(raanDotDay) + 근지점 회전(argpDotDay) + 감속 항(nd)
+function useEls(o,fetchedAt){try{
+const n=+o.MEAN_MOTION,t=epochMsOf(o);
+if(+o.NORAD_CAT_ID!==25544||!(n>15&&n<16.6)||!isFinite(t))return false;
+const inc=+o.INCLINATION*DEG;
+TLE={epochMs:t,incl:inc,inclDeg:+o.INCLINATION,raan0:+o.RA_OF_ASC_NODE,argp:+o.ARG_OF_PERICENTER,m0:+o.MEAN_ANOMALY,mm:n,nd:+o.MEAN_MOTION_DOT||0,src:o};
+Torb=86400/n;aKm=Math.cbrt(MU*Math.pow(Torb/TWO,2));rOrb=aKm/RE;
+const k=(TWO/Torb)*J2*Math.pow(REQ/aKm,2)*86400*RAD;
+raanDotDay=-1.5*k*Math.cos(inc);argpDotDay=0.75*k*(5*Math.cos(inc)*Math.cos(inc)-1);
+altKm=Math.round(aKm-RE);vKms=Math.sqrt(MU/aKm);elsFetchedAt=fetchedAt||0;infoAt=0;dirty=true;
+return true}catch(e){return false}}
+function lsGet(){try{return JSON.parse(localStorage.getItem(ELS_KEY))||{}}catch(e){return {}}}
+function lsSet(o){try{localStorage.setItem(ELS_KEY,JSON.stringify(o))}catch(e){}}
+function parseCsv(txt){const L=String(txt).trim().split(/\r?\n/);if(L.length<2)return null;const h=L[0].split(","),v=L[1].split(",");if(h.length!==v.length||h.indexOf("EPOCH")<0)return null;const o={};for(let i=0;i<h.length;i++)o[h[i].trim()]=v[i].trim();return o}
+function refreshEls(){
+if(elsBusy||!window.fetch)return;
+const c=lsGet(),now=Date.now();
+if(c.waitUntil&&now<c.waitUntil&&c.waitUntil-now<=25*3600000)return;
+elsBusy=true;c.waitUntil=now+15*60000;lsSet(c);
+fetch(ELS_URL).then(function(r){if(r.status!==200)throw {http:r.status};return r.text()}).then(function(txt){
+const o=parseCsv(txt);
+if(!o||+o.NORAD_CAT_ID!==25544||!isFinite(epochMsOf(o)))throw {bad:true};
+const t=Date.now();
+if(epochMsOf(o)>=TLE.epochMs){if(!useEls(o,t))throw {bad:true}}else{elsFetchedAt=t}
+elsNote="";lsSet({els:TLE.src,at:t,waitUntil:t+ELS_MIN_MS,note:""});
+}).catch(function(e){
+const c2=lsGet(),t=Date.now();
+if(e&&(e.http||e.bad)){c2.waitUntil=t+24*3600000;c2.note=e.http?"갱신 거절(HTTP "+e.http+") · 하루 뒤 다시 시도":"받은 자료 형식 오류 · 하루 뒤 다시 시도"}else{c2.note=""}
+elsNote=c2.note;lsSet(c2);
+}).then(function(){elsBusy=false;infoAt=0;dirty=true});
+}
+function fmtAge(ms){const m=Math.max(0,Math.round(ms/60000));if(m<60)return m+"분";const h=Math.round(m/60);if(h<48)return h+"시간";return Math.round(h/24)+"일"}
+function updInfo(){const d=new Date(TLE.epochMs),now=Date.now();
+let s="기준 "+d.getUTCFullYear()+"-"+p2(d.getUTCMonth()+1)+"-"+p2(d.getUTCDate())+" "+p2(d.getUTCHours())+":"+p2(d.getUTCMinutes())+" UTC("+fmtAge(now-TLE.epochMs)+" 전)";
+s+=elsFetchedAt?" · "+fmtAge(now-elsFetchedAt)+" 전에 받음":" · 내장 자료";
+if(elsNote)s+=" · "+elsNote;
+if(now-TLE.epochMs>14*86400000)s+=" · ⚠ 자료가 오래돼 위치가 부정확할 수 있습니다";
+$("elsInfo").textContent=s}
+useEls(ELS_EMBED,0);
+{const c0=lsGet();if(c0.els&&isFinite(epochMsOf(c0.els))&&epochMsOf(c0.els)>=TLE.epochMs)useEls(c0.els,c0.at||0);elsNote=c0.note||""}
 function d2000(t){return (t-946728000000)/86400000}
 function gmstDeg(t){let g=(280.46061837+360.98564736629*d2000(t))%360;return g<0?g+360:g}
 function sunLonEcl(t){const n=d2000(t);const L=280.460+0.9856474*n;const g=(357.528+0.9856003*n)*DEG;return ((L+1.915*Math.sin(g)+0.020*Math.sin(2*g))%360+360)%360}
 function sunECI(t){const lam=sunLonEcl(t)*DEG,e=23.439*DEG;return [Math.cos(lam),Math.cos(e)*Math.sin(lam),Math.sin(e)*Math.sin(lam)]}
-function issECI(t){const days=(t-TLE.epochMs)/86400000;const u=(TLE.argp+TLE.m0+360*TLE.mm*days)*DEG;const O=(TLE.raan0+raanDotDay*days)*DEG;const cu=Math.cos(u),su=Math.sin(u),ci=Math.cos(TLE.incl),si=Math.sin(TLE.incl),cO=Math.cos(O),sO=Math.sin(O);return [rOrb*(cO*cu-sO*su*ci),rOrb*(sO*cu+cO*su*ci),rOrb*su*si]}
+function issECI(t){const days=(t-TLE.epochMs)/86400000;const u=(TLE.argp+TLE.m0+360*(TLE.mm*days+TLE.nd*days*days)+argpDotDay*days)*DEG;const O=(TLE.raan0+raanDotDay*days)*DEG;const cu=Math.cos(u),su=Math.sin(u),ci=Math.cos(TLE.incl),si=Math.sin(TLE.incl),cO=Math.cos(O),sO=Math.sin(O);return [rOrb*(cO*cu-sO*su*ci),rOrb*(sO*cu+cO*su*ci),rOrb*su*si]}
 function orbitPt(u,O){const cu=Math.cos(u),su=Math.sin(u),ci=Math.cos(TLE.incl),si=Math.sin(TLE.incl),cO=Math.cos(O),sO=Math.sin(O);return [rOrb*(cO*cu-sO*su*ci),rOrb*(sO*cu+cO*su*ci),rOrb*su*si]}
 function dot3(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
 function cross3(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
@@ -127,11 +170,12 @@ for(let lo=-180;lo<=150;lo+=30){const a=[];for(let la=-85;la<=85;la+=4){const v=
 const stars=[];for(let i=0;i<150;i++)stars.push([Math.random(),Math.random(),Math.random()*1.1+0.3,Math.random()*0.5+0.15]);
 const seoulV=ll2v(126.98,37.57);
 const WD=["일","월","화","수","목","금","토"];
-let simT=Date.now(),playing=true,speed=600,follow=false;
+let simT=Date.now(),playing=true,speed=1,follow=true;
+$("chkFollow").checked=follow;
 let yaw=(gmstDeg(simT)+127)*DEG,pitch=24*DEG,zoom=1;
 const stage=$("issStage"),cv=$("issGlobe"),ctx=cv.getContext("2d"),yc=$("issYear"),yctx=yc.getContext("2d");
 let W=0,H=0,dpr=1;
-function resize(){dpr=Math.min(2.5,window.devicePixelRatio||1);W=stage.clientWidth;H=stage.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);const ys=yc.clientWidth||100;yc.width=Math.round(ys*dpr);yc.height=Math.round(ys*dpr)}
+function resize(){dpr=Math.min(2.5,window.devicePixelRatio||1);W=stage.clientWidth;H=stage.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);const ys=yc.clientWidth||100;yc.width=Math.round(ys*dpr);yc.height=Math.round(ys*dpr);dirty=true}
 new ResizeObserver(resize).observe(stage);resize();
 let rhat,uhat,fhat,cx,cy,S;
 function setBasis(){const sy=Math.sin(yaw),cyw=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);rhat=[-sy,cyw,0];uhat=[-sp*cyw,-sp*sy,cp];fhat=[cp*cyw,cp*sy,sp]}
@@ -161,7 +205,7 @@ $("btnKr").addEventListener("click",function(){follow=false;$("chkFollow").check
 $("chkFollow").addEventListener("change",function(){follow=this.checked});
 function setSpeed(s){speed=s;document.querySelectorAll(".spd").forEach(function(b){b.classList.toggle("on",+b.dataset.s===s)})}
 document.querySelectorAll(".spd").forEach(function(b){b.addEventListener("click",function(){setSpeed(+b.dataset.s)})});
-setSpeed(600);
+setSpeed(1);
 function drawSeg3(arr,g,classify,style,wid,dash){const cg=Math.cos(g),sg=Math.sin(g);ctx.strokeStyle=style;ctx.lineWidth=wid;ctx.setLineDash(dash||[]);ctx.beginPath();let pen=false;for(let i=0;i<arr.length;i+=3){const x=arr[i]*cg-arr[i+1]*sg,y=arr[i]*sg+arr[i+1]*cg,z=arr[i+2];const p=prj([x,y,z]);if(classify(p)){if(pen)ctx.lineTo(px(p),py(p));else{ctx.moveTo(px(p),py(p));pen=true}}else pen=false}ctx.stroke();ctx.setLineDash([])}
 function fillPoly(arr,g,col){const cg=Math.cos(g),sg=Math.sin(g);let any=false;for(let i=0;i<arr.length;i+=3){const x=arr[i]*cg-arr[i+1]*sg,y=arr[i]*sg+arr[i+1]*cg;if(x*fhat[0]+y*fhat[1]+arr[i+2]*fhat[2]>0){any=true;break}}if(!any)return;ctx.beginPath();for(let i=0;i<arr.length;i+=3){const x=arr[i]*cg-arr[i+1]*sg,y=arr[i]*sg+arr[i+1]*cg,z=arr[i+2];const p=prj([x,y,z]);let vx=p[0],vy=p[1];if(p[2]<0){const L=Math.hypot(vx,vy)||1;vx/=L;vy/=L}const X=cx+vx*S,Y=cy-vy*S;if(i===0)ctx.moveTo(X,Y);else ctx.lineTo(X,Y)}ctx.closePath();ctx.fillStyle=col;ctx.fill()}
 function drawNight(sun){const ds=dot3(sun,fhat);const NIGHT="rgba(4,10,28,0.55)";if(ds>0.998)return;if(ds<-0.998){ctx.beginPath();ctx.arc(cx,cy,S,0,7);ctx.fillStyle=NIGHT;ctx.fill();return}
@@ -223,16 +267,16 @@ const k=kst(simT);
 $("hudClock").textContent=k.y+"."+(k.mo+1)+"."+k.da+" ("+WD[k.dow]+") "+p2(k.h)+":"+p2(k.mi)+":"+p2(k.se);
 const du=new Date(simT);
 $("hudUtc").textContent="UTC "+p2(du.getUTCHours())+":"+p2(du.getUTCMinutes())+" · KST 기준 표시";
-$("hudSpd").textContent=(playing?"":"일시정지 · ")+(speed===1?"실시간":speed===86400?"1일/초":speed.toLocaleString()+"×");
+$("hudSpd").innerHTML=(playing&&speed===1&&Math.abs(simT-Date.now())<1500)?"<span style='color:#5ee08a'>●</span> 실시간":(playing?"":"일시정지 · ")+(speed===1?"1×":speed===86400?"1일/초":speed.toLocaleString()+"×");
 const latI=Math.asin(ip[2]/rOrb)*RAD;const lonI=Math.atan2(ip[1],ip[0])-g;
-$("hudIss").innerHTML="위도 "+fmtLat(latI)+" · 경도 "+fmtLon(lonI)+"<br>고도 "+altKm+" km · 속도 "+vKms.toFixed(2)+" km/s<br>주기 "+(Torb/60).toFixed(1)+"분 · 경사각 51.6°<br><span style='color:"+(lit?"#ffd166":"#9fb4d8")+"'>●</span> "+(lit?"햇빛 받는 중":"지구 그림자 통과 중");
+$("hudIss").innerHTML="위도 "+fmtLat(latI)+" · 경도 "+fmtLon(lonI)+"<br>고도 "+altKm+" km · 속도 "+vKms.toFixed(2)+" km/s<br>주기 "+(Torb/60).toFixed(1)+"분 · 경사각 "+TLE.inclDeg.toFixed(1)+"°<br><span style='color:"+(lit?"#ffd166":"#9fb4d8")+"'>●</span> "+(lit?"햇빛 받는 중":"지구 그림자 통과 중")+(Math.abs(simT-TLE.epochMs)>7*86400000?"<br><span style='color:#ffb86b'>⚠ 궤도 자료와 "+Math.round(Math.abs(simT-TLE.epochMs)/86400000)+"일 차이 · 위치는 참고용</span>":"");
 if(!dragTod){todS.value=k.h*60+k.mi}
-if(!dragDate){dateS.value=Math.min(365,k.doy)}
+{const diy=(k.y%4===0&&k.y%100!==0)||k.y%400===0?366:365;if(+dateS.max!==diy)dateS.max=diy}if(!dragDate){dateS.value=k.doy}if(Date.now()-infoAt>30000){infoAt=Date.now();updInfo()}
 $("todLbl").textContent=p2(k.h)+":"+p2(k.mi);
 $("dateLbl").textContent=(k.mo+1)+"월 "+k.da+"일";
 const seas=[11,0,1].indexOf(k.mo)>=0?"겨울":k.mo<=4?"봄":k.mo<=7?"여름":"가을";
 const dec=Math.asin(sun[2])*RAD;
-$("hudSeason").innerHTML=(k.mo+1)+"월 "+k.da+"일 · "+seas+"<br>태양 적위 "+(dec>=0?"+":"")+dec.toFixed(1)+"°";
+$("hudSeason").innerHTML=(k.mo+1)+"월 "+k.da+"일<span class='sdot'> · </span>"+seas+"<br>태양 적위 "+(dec>=0?"+":"")+dec.toFixed(1)+"°";
 const ys=yc.width/dpr;yctx.setTransform(dpr,0,0,dpr,0,0);yctx.clearRect(0,0,ys,ys);
 const c2=ys/2,R2=ys*0.34;
 yctx.strokeStyle="rgba(255,255,255,0.25)";yctx.lineWidth=1;yctx.beginPath();yctx.arc(c2,c2,R2,0,7);yctx.stroke();
@@ -243,8 +287,18 @@ yctx.fillStyle="#ffd166";yctx.beginPath();yctx.arc(c2,c2,4.5,0,7);yctx.fill();
 const ea=(sunLonEcl(simT)+180)*DEG;
 yctx.fillStyle="#6ab7ff";yctx.beginPath();yctx.arc(c2+Math.cos(ea)*R2,c2-Math.sin(ea)*R2,4,0,7);yctx.fill();
 yctx.textAlign="left"}
-let lastF=performance.now();
-function frame(now){const dt=Math.min(0.05,(now-lastF)/1000);lastF=now;if(playing)simT+=dt*speed*1000;render();requestAnimationFrame(frame)}
+// 시간 진행: 1배속은 실제 시계를 그대로 따라간다(탭을 떠났다 돌아와도 밀리지 않는다). 빠른 배속은 한 프레임에 최대 0.05초만 반영한다.
+// 그리기: 멈춰 있고 바뀐 게 없으면 그리지 않는다. 1배속은 1초에 10번만 그린다.
+let lastWall=Date.now(),lastDraw=0;
+function frame(){
+const nowW=Date.now(),raw=Math.max(0,(nowW-lastWall)/1000);lastWall=nowW;
+if(playing)simT+=(speed===1?raw:Math.min(0.05,raw)*speed)*1000;
+if(ptrs.size>0||dirty||(playing&&(speed>1||nowW-lastDraw>=100))){dirty=false;lastDraw=nowW;render()}
+requestAnimationFrame(frame)}
+["pointerdown","pointerup","pointercancel","wheel","input","change","click","keydown"].forEach(function(ev){window.addEventListener(ev,function(){dirty=true},{capture:true,passive:true})});
+document.addEventListener("visibilitychange",function(){if(!document.hidden){dirty=true;refreshEls()}});
+setInterval(refreshEls,10*60000);
+refreshEls();
 requestAnimationFrame(frame);
 })();
 </script>
