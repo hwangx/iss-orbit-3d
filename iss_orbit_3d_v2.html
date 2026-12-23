@@ -372,7 +372,8 @@ x.fillStyle="#56d6ff";x.strokeStyle="#fff";x.lineWidth=dpr;x.beginPath();x.arc(i
 // ── 세밀한 땅(ISS 시점에서만): NASA 조각 서비스(GIBS)의 낮 그림을 땅 위에 덮는다 ──
 // 조각은 512픽셀, 단계 n의 한 변은 288°÷2ⁿ, 왼쪽 위(서경 180°, 북위 90°)에서 센다. 단계 3–7만 쓴다(3부터 지구에 딱 맞는다).
 // 가까운 땅은 세밀한 단계, 먼 땅은 거친 단계를 고른다. 못 받은 자리는 원래 지구 그림이 그대로 보인다.
-// 받는 양을 줄이는 장치: ISS 시점·1배속·낮 쪽에서만 받는다. 좁은 화면이나 데이터 절약 설정이면 가장 세밀한 단계를 쓰지 않는다. 연달아 8번 실패하면 5분 쉰다. ISS 시점을 나가면 받아 둔 조각을 버린다.
+// 받는 양을 줄이는 장치: ISS 시점의 1배속과 60배속, 낮 쪽에서만 받는다. 좁은 화면이나 데이터 절약 설정이면 가장 세밀한 단계를 쓰지 않는다. 연달아 8번 실패하면 5분 쉰다. ISS 시점을 나가면 받아 둔 조각을 버린다.
+// 60배속에서는 거친 단계만 쓴다(단계 5까지, 좁은 화면은 4까지). 세밀한 조각은 받는 사이에 땅이 지나가 버리고 받는 양만 60배가 된다. 그보다 빠른 배속에서는 받지 않는다.
 const TILE_LAYER="BlueMarble_ShadedRelief_Bathymetry",TILE_ZMIN=3,TILE_K=1.4,TILE_MAXLOAD=6,TILE_FADE=400,TILE_KEY="iss.tiles.v1";
 const tiles=new Map(),tileOut=[],saveData=!!(navigator.connection&&navigator.connection.saveData);
 let tileOn=!saveData,tileAt=0,tileStamp=-1,tileLoading=0,tileFailRun=0,tileHold=0;
@@ -418,11 +419,11 @@ if(z<zmax&&T/512*DEG>dmin*pix*TILE_K){const r2=r*2,c2=c*2;tileVisit(z+1,r2,c2,C,
 else tileOut.push([z,r,c,dmin])}
 function updTiles(g){
 if(document.hidden)return;
-if(!(issView&&tileOn&&speed===1)){if(tileStamp!==-1){tileStamp=-1;for(const t of [...tiles.values()])tileDrop(t);dirty=true}return}
+if(!(issView&&tileOn&&(speed===1||speed===60))){if(tileStamp!==-1){tileStamp=-1;for(const t of [...tiles.values()])tileDrop(t);dirty=true}return}
 const nowP=performance.now();
 if(nowP-tileAt>250||tileStamp===-1){
 tileAt=nowP;tileStamp=nowP;tileOut.length=0;
-const small=W<460,zmax=small||saveData?6:7,keep=small?40:64,hold=Date.now()<tileHold;
+const small=W<460,low=small||saveData,zmax=speed===60?(low?4:5):(low?6:7),keep=small?40:64,hold=Date.now()<tileHold;
 const C=camera.position,pix=issVf*DEG/(H*Math.min(2,dpr)),cg=Math.cos(g),sg=Math.sin(g);
 for(let r=0;r<5;r++)for(let c=0;c<10;c++)tileVisit(TILE_ZMIN,r,c,C,cg,sg,pix,zmax);
 tileOut.sort(function(a,b){return a[3]-b[3]});if(tileOut.length>48)tileOut.length=48;
