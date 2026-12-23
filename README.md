@@ -5,5 +5,5 @@
 **Live: https://hwangx.github.io/iss-orbit-3d/**
 
 - 위치 계산: SGP4 (satellite.js). 궤도 자료: CelesTrak (NORAD 25544) — 2시간에 한 번 이하로 자동 갱신하고, 받지 못하면 내장 자료를 쓴다
-- 텍스처: NASA Blue Marble / Earth at Night (three-globe 예제 이미지, CDN)
+- 텍스처(`textures/`): 지구 낮·밤 — NASA Blue Marble / Earth at Night (three-globe 예제 이미지) · 구름 — [Solar System Scope](https://www.solarsystemscope.com/textures/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), 옅은 부분을 투명하게 바꿔 사용)
 - `index.html` — WebGL 실사 지구 (인터넷 필요) · `iss_orbit_3d.html` — 의존성 없는 오프라인 버전 (간이 계산식)

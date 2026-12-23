@@ -39,6 +39,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#4da3ff;flex:n
 .val{font-size:13px;font-weight:600;min-width:46px}
 #legend{margin-top:12px;font-size:12px;color:#8aa0c8;line-height:1.7}
 #foot{margin-top:14px;font-size:11px;color:#5c6f95;line-height:1.7}
+#foot a{color:inherit}
 #netWarn{display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;font-size:13px;color:#c9d6f2;padding:20px}
 @media(max-width:480px){.hudBox{font-size:11px}#issYearWrap{width:88px !important}#hudSeason .sdot{display:block;height:0;overflow:hidden}.issRow{gap:6px}.issLbl{min-width:auto;font-size:12px}button{padding:6px 9px;font-size:12px;min-height:38px}#btnPlay{min-width:64px !important}.val{min-width:40px;font-size:12px}label{font-size:12px;min-height:38px}}
 </style>
@@ -92,7 +93,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#4da3ff;flex:n
 <span class="val" id="dateLbl" style="min-width:64px"></span>
 </div>
 <div id="legend">드래그 회전 · 휠/핀치 줌 · 1궤도 = <span id="lgPeriod">92.9</span>분 ·<span style="color:#2a9fc4">━ ISS 궤도</span> · <span style="color:#c9871d">━ 지나온 지상경로 1궤도(93분)</span> · ┄ 예정 지상경로 3궤도(279분)</div>
-<div id="foot">위치 계산: SGP4(위성 궤도 표준 계산법). 궤도 자료: CelesTrak (NORAD 25544) · <span id="elsInfo"></span>. 지구 그림: NASA Blue Marble / Earth at Night (three-globe 예제 이미지). 궤도 자료의 기준 시각에서 멀어질수록 위치 오차가 커집니다.</div>
+<div id="foot">위치 계산: SGP4(위성 궤도 표준 계산법). 궤도 자료: CelesTrak (NORAD 25544) · <span id="elsInfo"></span>. 지구 그림: NASA Blue Marble / Earth at Night (three-globe 예제 이미지). 구름 그림: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, 옅은 부분을 투명하게 바꿔 사용). 궤도 자료의 기준 시각에서 멀어질수록 위치 오차가 커집니다.</div>
 </div>
 <script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
 <script src="https://unpkg.com/satellite.js@6.0.2/dist/satellite.min.js" integrity="sha384-J3D70NIZSVUuhQbp4W22OKF/xNWQjCEXmLxpnBp4CNDaQ+TbS1mmDZ2W3wlgqpKj" crossorigin="anonymous"></script>
@@ -212,9 +213,14 @@ const dirLight=new THREE.DirectionalLight(0xffffff,1.3);scene.add(dirLight);
 scene.add(new THREE.AmbientLight(0x334455,0.5));
 let clouds=null;
 const ldr=new THREE.TextureLoader();ldr.setCrossOrigin("anonymous");
-ldr.load("https://unpkg.com/three-globe@2.45.7/example/img/earth-blue-marble.jpg",function(t){globeMat.uniforms.dayTex.value=t;dirty=true});
-ldr.load("https://unpkg.com/three-globe@2.45.7/example/img/earth-night.jpg",function(t){globeMat.uniforms.nightTex.value=t;dirty=true});
-ldr.load("https://cdn.jsdelivr.net/gh/turban/webgl-earth@master/images/fair_clouds_4k.png",function(t){clouds=new THREE.Mesh(new THREE.SphereGeometry(1.012,64,40),new THREE.MeshLambertMaterial({map:t,transparent:true,opacity:0.85,depthWrite:false}));scene.add(clouds);dirty=true},undefined,function(){});
+// 지구 그림은 저장소의 것을 먼저 쓰고, 못 읽으면(파일을 바로 열었을 때 등) 외부 서버 것을 쓴다. 둘 다 안 되면 그려 둔 대체 그림이 남는다.
+function loadTex(local,remote,cb){ldr.load(local,cb,undefined,function(){ldr.load(remote,cb,undefined,function(){})})}
+loadTex("textures/earth-blue-marble.jpg","https://unpkg.com/three-globe@2.45.7/example/img/earth-blue-marble.jpg",function(t){globeMat.uniforms.dayTex.value=t;dirty=true});
+loadTex("textures/earth-night.jpg","https://unpkg.com/three-globe@2.45.7/example/img/earth-night.jpg",function(t){globeMat.uniforms.nightTex.value=t;dirty=true});
+// 구름 그림(검은 바탕에 흰 구름)을 투명도로 바꿔 입힌다. 옅은 회색은 버리고 진한 구름만 남겨 땅이 뿌옇게 덮이지 않게 한다.
+function cloudTexture(t){try{const im=t.image,c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const a=Math.max(0,Math.min(1,(p[i]-CLOUD_LO)/(CLOUD_HI-CLOUD_LO)));p[i]=p[i+1]=p[i+2]=255;p[i+3]=Math.round(255*a*a*(3-2*a))}x.putImageData(d,0,0);return {map:new THREE.CanvasTexture(c)}}catch(e){return {color:0xffffff,alphaMap:t}}}
+const CLOUD_LO=70,CLOUD_HI=220;
+ldr.load("textures/2k_earth_clouds.jpg",function(t){const m=cloudTexture(t);m.transparent=true;m.opacity=0.92;m.depthWrite=false;clouds=new THREE.Mesh(new THREE.SphereGeometry(1.012,64,40),new THREE.MeshLambertMaterial(m));scene.add(clouds);dirty=true},undefined,function(){});
 const starGeo=new THREE.BufferGeometry();
 {const sp=new Float32Array(400*3);for(let i=0;i<400;i++){const u=Math.random()*2-1,th=Math.random()*TWO,r2=Math.sqrt(1-u*u);sp[i*3]=r2*Math.cos(th)*40;sp[i*3+1]=u*40;sp[i*3+2]=r2*Math.sin(th)*40}starGeo.setAttribute("position",new THREE.BufferAttribute(sp,3))}
 scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xcfd9ff,size:1.6,sizeAttenuation:false,transparent:true,opacity:0.8})));
