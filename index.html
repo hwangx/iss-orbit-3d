@@ -244,7 +244,28 @@ loadTex("textures/earth-night.jpg","https://unpkg.com/three-globe@2.45.7/example
 // 구름 그림(검은 바탕에 흰 구름)을 투명도로 바꿔 입힌다. 옅은 회색은 버리고 진한 구름만 남겨 땅이 뿌옇게 덮이지 않게 한다.
 function cloudTexture(t){try{const im=t.image,c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const a=Math.max(0,Math.min(1,(p[i]-CLOUD_LO)/(CLOUD_HI-CLOUD_LO)));p[i]=p[i+1]=p[i+2]=255;p[i+3]=Math.round(255*a*a*(3-2*a))}x.putImageData(d,0,0);const ct=new THREE.CanvasTexture(c);ct.anisotropy=maxAniso;return {map:ct}}catch(e){return {color:0xffffff,alphaMap:t}}}
 const CLOUD_LO=70,CLOUD_HI=220;
-ldr.load("textures/2k_earth_clouds.jpg",function(t){const m=cloudTexture(t);m.transparent=true;m.opacity=0.92;m.depthWrite=false;clouds=new THREE.Mesh(new THREE.SphereGeometry(CLOUD_R,96,48),new THREE.MeshLambertMaterial(m));scene.add(clouds);dirty=true},undefined,function(){});
+// ISS 시점의 구름: 밝기를 천천히 투명도로 바꾼 위의 구름은 가까이서 보면 땅 위에 낀 뿌연 막처럼 보인다.
+// 그래서 이 시점에서는 따로 그린다. 진한 구름만 남기고(밝기 0.38–0.58 구간에서 투명도로 바꾼다), 만들어 낸 작은 무늬로 가장자리를 깎고 속에 명암을 넣는다.
+// 작은 무늬는 그럴듯하게 보이게 하는 장치이고 실제 구름 모양이 아니다. 새로 받는 파일은 없다.
+let cloudsIss=null;
+function cloudNoise(){
+const N=256,c=document.createElement("canvas");c.width=c.height=N;const x=c.getContext("2d"),im=x.createImageData(N,N),f=new Float32Array(N*N);let amp=1,tot=0,seed=12345;
+const rnd=function(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+for(let p=8;p<=64;p*=2){const g=new Float32Array(p*p);for(let i=0;i<p*p;i++)g[i]=rnd();
+for(let y=0;y<N;y++){const fy=y/N*p,y0=Math.floor(fy),ty=fy-y0,sy=ty*ty*(3-2*ty),ya=y0%p,yb=(y0+1)%p;
+for(let xx=0;xx<N;xx++){const fx=xx/N*p,x0=Math.floor(fx),tx=fx-x0,sx=tx*tx*(3-2*tx),xa=x0%p,xb=(x0+1)%p;
+f[y*N+xx]+=((g[ya*p+xa]*(1-sx)+g[ya*p+xb]*sx)*(1-sy)+(g[yb*p+xa]*(1-sx)+g[yb*p+xb]*sx)*sy)*amp}}
+tot+=amp;amp*=0.55}
+for(let i=0;i<N*N;i++){const v=Math.round(f[i]/tot*255);im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=v;im.data[i*4+3]=255}
+x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=maxAniso;return t}
+function mkCloudsIss(t){
+t.wrapS=THREE.RepeatWrapping;t.anisotropy=maxAniso;t.needsUpdate=true;
+const mat=new THREE.ShaderMaterial({uniforms:{lumTex:{value:t},nzTex:{value:cloudNoise()},sunDir:globeMat.uniforms.sunDir},
+vertexShader:"varying vec2 vUv;varying vec3 vN;void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+fragmentShader:"uniform sampler2D lumTex;uniform sampler2D nzTex;uniform vec3 sunDir;varying vec2 vUv;varying vec3 vN;void main(){float b=texture2D(lumTex,vUv).r;vec2 nu=vUv*vec2(2.0,1.0);float d1=texture2D(nzTex,nu*24.0).r;float d2=texture2D(nzTex,nu*97.0+vec2(0.37,0.11)).r;float d=clamp((d1*0.6+d2*0.4-0.5)*2.4+0.5,0.0,1.0);float a=smoothstep(0.38,0.58,b+(d-0.5)*0.6*smoothstep(0.1,0.45,b));float c=dot(normalize(vN),normalize(sunDir));float m=smoothstep(-0.12,0.22,c);vec3 day=vec3(1.0)*(0.4+0.72*clamp(c,0.0,1.0))*(1.0-(1.0-d)*0.55);vec3 night=vec3(0.1,0.13,0.17);gl_FragColor=vec4(mix(night,day,m),a*0.95);}",
+transparent:true,depthWrite:false});
+cloudsIss=new THREE.Mesh(new THREE.SphereGeometry(CLOUD_R,96,48),mat);cloudsIss.visible=false;scene.add(cloudsIss)}
+ldr.load("textures/2k_earth_clouds.jpg",function(t){const m=cloudTexture(t);m.transparent=true;m.opacity=0.92;m.depthWrite=false;clouds=new THREE.Mesh(new THREE.SphereGeometry(CLOUD_R,96,48),new THREE.MeshLambertMaterial(m));scene.add(clouds);try{mkCloudsIss(t)}catch(e){}dirty=true},undefined,function(){});
 const starGeo=new THREE.BufferGeometry();
 {const sp=new Float32Array(400*3);for(let i=0;i<400;i++){const u=Math.random()*2-1,th=Math.random()*TWO,r2=Math.sqrt(1-u*u);sp[i*3]=r2*Math.cos(th)*40;sp[i*3+1]=u*40;sp[i*3+2]=r2*Math.sin(th)*40}starGeo.setAttribute("position",new THREE.BufferAttribute(sp,3))}
 scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xcfd9ff,size:1.6,sizeAttenuation:false,transparent:true,opacity:0.8})));
@@ -499,6 +520,7 @@ setCam(40,0.1);
 issSprite.visible=ringLine.visible=ringFaint.visible=nadirLine.visible=subDot.visible=atmo.visible=!issView;
 limb.visible=issView;seoulPin.scale.setScalar(issView?0.3:1);
 if(clouds)clouds.scale.setScalar(issView?CLOUD_R_ISS/CLOUD_R:1);
+if(clouds&&cloudsIss){clouds.visible=!issView;cloudsIss.visible=issView;if(issView){cloudsIss.rotation.y=clouds.rotation.y;cloudsIss.scale.copy(clouds.scale)}}
 // ISS 시점에서는 지상 경로를 앞뒤 20분 치만 그린다(먼 궤도의 선이 지평선에 겹쳐 어지럽다).
 futGeo.setDrawRange(0,issView?21:futN);pastGeo.setDrawRange(issView?pastN-21:0,issView?21:pastN);
 updateGeom();
